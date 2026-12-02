@@ -1,0 +1,82 @@
+{
+ "general": [
+  [
+   "entrar",
+   "Esta es la agenda de camiones de Alzatec. Para entrar, escribe tu correo. La primera vez te llega un código desde agente arroba alzatec punto com: lo escribes, creas tu clave, y listo. Desde ahí entras solo con tu correo y tu clave."
+  ],
+  [
+   "pizarra",
+   "Esta es la pizarra. Muestra la semana día por día, con los horarios de ocho a doce y de dos a cuatro. Cada tarjeta es un camión: cliente, obra, toneladas, vendedor y familia. Los despachos van en azul y las devoluciones en verde. A la derecha está el total de toneladas de cada día."
+  ],
+  [
+   "solos",
+   "Los camiones que se acuerdan por correo entran solos, cada tres minutos. Si a un despacho le falta el vendedor o la familia, aparece marcado con la palabra falta, para completarlo."
+  ],
+  [
+   "detalle",
+   "Al hacer clic en un camión se abre su detalle. Aquí marcas si llegó o no llegó, escribes una nota de bodega, y ves el correo original y el historial de cambios. Si marcas que no llegó, se avisa solo para reagendarlo."
+  ],
+  [
+   "agregar",
+   "Para agregar un camión acordado por teléfono, haz clic en un horario vacío, o en Agregar camión. Completas el cliente, la obra, la cotización, el vendedor, la familia y las toneladas, y lo guardas. Si choca con otro camión a la misma hora, te avisa."
+  ],
+  [
+   "comercial",
+   "Los comerciales también pueden anotar los camiones que acuerdan por teléfono. Esos salen en violeta, hasta que quien agenda los revisa y toca Validar. Arriba de la pizarra se avisa cuántos faltan por validar."
+  ],
+  [
+   "hoy",
+   "En Hoy están solo los camiones del día, en grande, para marcarlos desde el celular en bodega: llegó, o no llegó."
+  ],
+  [
+   "pendientes",
+   "En Pendientes está lo que el cliente pidió y todavía no tiene día y hora confirmados. Los correos del mismo pedido van juntos. Con Agendar y confirmar lo pasas a la pizarra, y con Cerrar lo cierras diciendo por qué."
+  ],
+  [
+   "confirmar",
+   "Después de agendar, se prepara el correo de confirmación para el cliente, con el día, la hora, la obra y la cotización. El envío directo todavía no está disponible: por ahora puedes abrirlo ya escrito en tu correo, o copiar el texto."
+  ],
+  [
+   "reportes",
+   "En Reportes están los números del mes: camiones, toneladas, no asiste y sin hora por vendedor, y toneladas por familia y por semana."
+  ],
+  [
+   "cierre",
+   "Cada persona ve solo lo que le corresponde. Y si olvidas tu clave, en la entrada eliges Olvidé mi clave, y te llega un código nuevo."
+  ]
+ ],
+ "super": [
+  [
+   "equipo",
+   "Este video es para los superadministradores. Ustedes deciden quién entra a la agenda y qué puede hacer cada persona. Todo se maneja en Equipo, que solo ven ustedes."
+  ],
+  [
+   "solicitud",
+   "Cuando alguien que no está autorizado escribe su correo en la entrada, puede pedir acceso. A ustedes les llega un correo, y la solicitud aparece aquí arriba."
+  ],
+  [
+   "aprobar",
+   "Para aprobarla, eliges desde qué puesto partir, por ejemplo Bodega, y se marcan sus permisos. Puedes cambiar cualquier casilla: qué ve, y qué puede hacer. Al dar acceso, a la persona le llega un correo avisándole."
+  ],
+  [
+   "comercial_plantilla",
+   "Para un vendedor, usa la plantilla Comercial: ve la pizarra y puede anotar camiones, que quedan por validar. Si quieres que lo que anota quede agendado al tiro, marca: sus camiones no necesitan validación."
+  ],
+  [
+   "editar",
+   "Para cambiar lo que puede hacer alguien, haz clic en su nombre. Los cambios valen de inmediato. Y con el basurero, lo sacas del panel."
+  ],
+  [
+   "vercomo",
+   "Con Ver como, revisas el panel tal como lo ve otra persona, con sus mismos permisos. Arriba aparece un aviso, y con Volver a lo mío regresas."
+  ],
+  [
+   "comerciales",
+   "A la derecha están los comerciales, con el código de la pizarra y su correo. Con el correo, el agente reconoce al comercial en cada correo, y lo anota solo en el camión."
+  ],
+  [
+   "cierre",
+   "Un superadministrador puede todo, incluso dar permisos a otros. Por eso conviene que sean pocas personas."
+  ]
+ ]
+}
