@@ -86,7 +86,7 @@ export default function FormCamion({ abierto, cerrar, inicial, titulo, tiposPerm
         <div className="col-span-2"><label className="etiqueta">Camión</label><input className="campo" placeholder="camión 5 t, rampla, 3/4…" value={c.camion || ""} onChange={(e) => pon("camion", e.target.value)} /></div>
         <div className="col-span-2"><label className="etiqueta">Nota</label><input className="campo" value={c.nota || ""} onChange={(e) => pon("nota", e.target.value)} /></div>
         {choque.length > 0 && (
-          <div className="col-span-2 flex items-start gap-2 rounded-xl border border-amber-300/40 bg-amber-300/10 p-3 text-sm text-amber-100">
+          <div className="col-span-2 flex items-start gap-2 rounded-xl border border-aviso/40 bg-aviso/10 p-3 text-sm text-aviso">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" />
             <span>A esa hora ya está {choque.map((o) => `${o.cliente} (${o.hora})`).join(", ")}.</span>
           </div>

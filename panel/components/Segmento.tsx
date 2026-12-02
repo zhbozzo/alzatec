@@ -2,7 +2,7 @@
 import { motion } from "framer-motion";
 import { useId } from "react";
 
-/** Selector de opciones con un indicador que se desliza. */
+/** Selector de opciones: riel de vidrio con una pastilla blanca levantada que se desliza a la opción elegida. */
 export default function Segmento<T extends string>({ opciones, valor, cambiar }: {
   opciones: { valor: T; nombre: string }[]; valor: T; cambiar: (v: T) => void;
 }) {
@@ -12,8 +12,7 @@ export default function Segmento<T extends string>({ opciones, valor, cambiar }:
       {opciones.map((o) => (
         <button key={o.valor} data-activo={valor === o.valor} onClick={() => cambiar(o.valor)}>
           {valor === o.valor && (
-            <motion.span layoutId={`seg-${id}`} transition={{ type: "spring", stiffness: 500, damping: 38 }}
-              className="absolute inset-0 -z-10 rounded-[8px] border border-white/[0.08] bg-white/[0.08] shadow-[0_1px_0_rgba(255,255,255,.06)_inset]" />
+            <motion.span layoutId={`seg-${id}`} transition={{ type: "spring", stiffness: 480, damping: 38 }} className="pastilla absolute inset-0 -z-10 rounded-[12px]" />
           )}
           {o.nombre}
         </button>

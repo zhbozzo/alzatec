@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "framer-motion": "^12.23.12",
-    "geist": "^1.4.2",
     "lucide-react": "^0.544.0",
     "motion-dom": "^12.23.12",
     "motion-utils": "^12.23.6",

@@ -46,9 +46,9 @@ export default function Cajon({ camion, cerrar, cambiar, editar, verCorreo }: Pr
               <div>
                 <div className="mb-1.5 flex flex-wrap items-center gap-1.5"><TipoChip tipo={camion.tipo} /><EstadoChip estado={camion.estado} /></div>
                 <h2 className="text-xl font-semibold leading-tight">{camion.cliente || "Sin cliente"}</h2>
-                <div className="text-sm text-white/60">{camion.obra}</div>
+                <div className="text-sm text-tinta/60">{camion.obra}</div>
               </div>
-              <button onClick={cerrar} className="rounded-lg p-1 text-white/60 hover:bg-white/10" aria-label="Cerrar"><X size={18} /></button>
+              <button onClick={cerrar} className="rounded-lg p-1 text-tinta/60 hover:bg-capa/10" aria-label="Cerrar"><X size={18} /></button>
             </div>
 
             <div className="mb-4 grid grid-cols-2 gap-2 text-sm">
@@ -62,7 +62,7 @@ export default function Cajon({ camion, cerrar, cambiar, editar, verCorreo }: Pr
               <Dato titulo="Camión" valor={camion.camion} />
             </div>
 
-            {camion.resumen && <p className="mb-4 rounded-xl border border-white/10 bg-black/20 p-3 text-[13px] leading-relaxed text-white/75">{camion.resumen}</p>}
+            {camion.resumen && <p className="mb-4 rounded-xl border border-capa/10 bg-capa/[0.04] p-3 text-[13px] leading-relaxed text-tinta/75">{camion.resumen}</p>}
 
             <label className="etiqueta">Nota de bodega</label>
             <textarea className="campo mb-3 min-h-[64px]" disabled={!edita} value={nota} placeholder="Ej.: llegó con 20 min de atraso"
@@ -71,11 +71,11 @@ export default function Cajon({ camion, cerrar, cambiar, editar, verCorreo }: Pr
             {edita ? (
               <div className="mb-4 grid grid-cols-2 gap-2">
                 {ACCIONES.map(({ estado, nombre, icono: Icono, clase }) => (
-                  <button key={estado} onClick={() => marcar(estado)} className={`boton ${clase} ${camion.estado === estado ? "ring-2 ring-white/40" : ""}`}><Icono size={16} />{nombre}</button>
+                  <button key={estado} onClick={() => marcar(estado)} className={`boton ${clase} ${camion.estado === estado ? "ring-2 ring-capa/40" : ""}`}><Icono size={16} />{nombre}</button>
                 ))}
                 {camion.estado !== "Agendado" && <button onClick={() => marcar("Agendado")} className="boton col-span-2"><Undo2 size={16} />Volver a Agendado</button>}
               </div>
-            ) : <p className="mb-4 text-xs text-white/45">Solo lectura para tu perfil.</p>}
+            ) : <p className="mb-4 text-xs text-tinta/45">Solo lectura para tu perfil.</p>}
 
             <div className="mb-5 flex gap-2">
               {edita && <button className="boton flex-1" onClick={() => editar(camion)}><Pencil size={15} />Editar datos</button>}
@@ -85,9 +85,9 @@ export default function Cajon({ camion, cerrar, cambiar, editar, verCorreo }: Pr
             {camion.historial.length > 0 && (
               <div>
                 <div className="etiqueta">Historial</div>
-                <ol className="space-y-2 border-l border-white/10 pl-3">
+                <ol className="space-y-2 border-l border-capa/10 pl-3">
                   {[...camion.historial].reverse().map((h, i) => (
-                    <li key={i} className="text-[13px] text-white/70"><span className="text-white/40">{h.t}</span> {h.quien !== "agente" && <b className="text-white/85">{h.quien}:</b>} {h.texto}</li>
+                    <li key={i} className="text-[13px] text-tinta/70"><span className="text-tinta/40">{h.t}</span> {h.quien !== "agente" && <b className="text-tinta/85">{h.quien}:</b>} {h.texto}</li>
                   ))}
                 </ol>
               </div>
@@ -101,9 +101,9 @@ export default function Cajon({ camion, cerrar, cambiar, editar, verCorreo }: Pr
 
 function Dato({ titulo, valor, icono }: { titulo: string; valor: string; icono?: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2">
-      <div className="text-[11px] uppercase tracking-wide text-white/40">{titulo}</div>
-      <div className="flex items-center gap-1 truncate text-white/90">{icono}{valor || <span className="text-white/30">—</span>}</div>
+    <div className="rounded-xl border border-capa/[0.08] bg-capa/[0.04] px-3 py-2">
+      <div className="text-[11px] uppercase tracking-wide text-tinta/40">{titulo}</div>
+      <div className="flex items-center gap-1 truncate text-tinta/90">{icono}{valor || <span className="text-tinta/30">—</span>}</div>
     </div>
   );
 }

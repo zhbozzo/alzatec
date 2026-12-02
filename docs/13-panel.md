@@ -4,6 +4,8 @@ Pedido del 2-dic-2026: un panel web (Vercel, estilo vidrio con animaciones) dond
 
 Código en `panel/` (Next.js 15, Tailwind 3, framer-motion). `npm run dev` (puerto 3100).
 
+Diseño: el sistema "vidrio" del panel de Duemint (`duemint-ops/templates-duemint`, `vidrio.css` y `reporteria.css`): claro por defecto y oscuro según el equipo o el botón de tema; fondo con luces fijas; tarjetas translúcidas con filo de luz; la opción elegida como pastilla blanca que se desliza; botón principal azul; barras de gráficos de vidrio; letra Barlow. Los colores están como variables en `panel/app/globals.css`.
+
 ## Vistas
 - **Pizarra** (Pato): días por horarios como su Excel (8:00 a 12:00 y 14:00 a 16:00, más "sin hora"); cada camión ocupa medias horas según su carga y no cruza la hora de almuerzo; avisa en amarillo si dos del mismo tipo comparten horario; total del día por familia (Multi, Euro, Alzap). Clic en un horario vacío agrega un camión; clic en un camión abre el detalle (estado, nota, editar, ver correo, historial).
 - **Hoy**: lo de hoy en grande para marcar Llegó / No llegó desde el celular.

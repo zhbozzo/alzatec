@@ -66,10 +66,10 @@ export default function Reportes() {
   return (
     <div className="space-y-4">
       <Encabezado titulo="Reportes" sub="Lo que Pato lleva a la reunión comercial, calculado solo.">
-        <div className="flex items-center rounded-[11px] border border-white/[0.07] bg-black/20 p-[3px]">
-          <button className="grid h-8 w-8 place-items-center rounded-[8px] text-white/60 hover:bg-white/[0.06] hover:text-white" onClick={() => setMes(sumarMeses(mes, -1))} aria-label="Mes anterior"><ChevronLeft size={16} /></button>
+        <div className="flex items-center rounded-[11px] border border-capa/[0.07] bg-capa/[0.04] p-[3px]">
+          <button className="grid h-8 w-8 place-items-center rounded-[8px] text-tinta/60 hover:bg-capa/[0.06] hover:text-tinta" onClick={() => setMes(sumarMeses(mes, -1))} aria-label="Mes anterior"><ChevronLeft size={16} /></button>
           <span className="w-36 text-center text-[13px] font-medium first-letter:uppercase">{nombreMes(mes)}</span>
-          <button className="grid h-8 w-8 place-items-center rounded-[8px] text-white/60 hover:bg-white/[0.06] hover:text-white" onClick={() => setMes(sumarMeses(mes, 1))} aria-label="Mes siguiente"><ChevronRight size={16} /></button>
+          <button className="grid h-8 w-8 place-items-center rounded-[8px] text-tinta/60 hover:bg-capa/[0.06] hover:text-tinta" onClick={() => setMes(sumarMeses(mes, 1))} aria-label="Mes siguiente"><ChevronRight size={16} /></button>
         </div>
         <Segmento opciones={TIPOS_OPCIONES} valor={tipo} cambiar={setTipo} />
       </Encabezado>
@@ -92,7 +92,7 @@ export default function Reportes() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Tarjeta titulo="Toneladas por semana" sub="Apiladas por familia">
-          <div className="mb-2 flex flex-wrap gap-3 text-[11.5px] text-white/55">
+          <div className="mb-2 flex flex-wrap gap-3 text-[11.5px] text-tinta/55">
             {familias.map((f) => <span key={f.clave} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-[2px]" style={{ background: f.color }} />{f.nombre}</span>)}
           </div>
           <BarrasSemana semanas={semanas.map((s, i) => ({ nombre: `Sem ${i + 1}`, detalle: `desde el ${corto(s.lunes)}`, partes: ["M", "E", "A", ""].map((f) => ({ clave: f, valor: suma(s.cs.filter((c) => (c.familia || "") === f)) })) }))} />
@@ -132,14 +132,14 @@ function Cifra({ i, titulo, valor, decimales = 0, sufijo = "", delta, unidadDelt
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06, duration: 0.4 }} className="vidrio overflow-hidden p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-white/40">{titulo}</div>
+          <div className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-tinta/40">{titulo}</div>
           <div className="cifra mt-1.5 text-[30px] font-semibold leading-none"><Contador valor={valor} decimales={decimales} sufijo={sufijo} /></div>
         </div>
         <Chispa valores={serie} />
       </div>
-      <div className="mt-3 flex items-center gap-1.5 text-[11.5px] text-white/45">
+      <div className="mt-3 flex items-center gap-1.5 text-[11.5px] text-tinta/45">
         {Number.isFinite(delta) && delta !== 0 && (
-          <span className="inline-flex items-center gap-0.5 rounded-md bg-white/[0.06] px-1.5 py-0.5 font-medium text-white/75">
+          <span className="inline-flex items-center gap-0.5 rounded-md bg-capa/[0.06] px-1.5 py-0.5 font-medium text-tinta/75">
             {sube ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
             <span className="cifra">{Math.abs(delta).toLocaleString("es-CL", { maximumFractionDigits: unidadDelta === "%" ? 0 : 1 })}{unidadDelta}</span>
           </span>
@@ -155,7 +155,7 @@ function Tarjeta({ titulo, sub, className = "", children }: { titulo: string; su
     <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.15 }} className={`vidrio p-5 ${className}`}>
       <div className="mb-4">
         <h2 className="text-[14.5px] font-semibold tracking-tight">{titulo}</h2>
-        {sub && <p className="mt-0.5 text-[12px] text-white/40">{sub}</p>}
+        {sub && <p className="mt-0.5 text-[12px] text-tinta/40">{sub}</p>}
       </div>
       {children}
     </motion.section>
@@ -166,11 +166,11 @@ function Tabla({ cabeza, filas }: { cabeza: string[]; filas: (string | number)[]
   return (
     <div className="-mx-1 overflow-x-auto">
       <table className="w-full text-[13px]">
-        <thead><tr>{cabeza.map((c, i) => <th key={c + i} className={`px-1 pb-2.5 text-[10.5px] font-medium uppercase tracking-[0.08em] text-white/35 ${i ? "text-right" : "text-left"}`}>{c}</th>)}</tr></thead>
+        <thead><tr>{cabeza.map((c, i) => <th key={c + i} className={`px-1 pb-2.5 text-[10.5px] font-medium uppercase tracking-[0.08em] text-tinta/35 ${i ? "text-right" : "text-left"}`}>{c}</th>)}</tr></thead>
         <tbody>
           {filas.map((f, k) => (
-            <tr key={k} className="border-t border-white/[0.05] transition-colors hover:bg-white/[0.02]">
-              {f.map((v, i) => <td key={i} className={`px-1 py-2 ${i ? "cifra text-right text-white/75" : "text-white/85"}`}>{v}</td>)}
+            <tr key={k} className="border-t border-capa/[0.05] transition-colors hover:bg-capa/[0.02]">
+              {f.map((v, i) => <td key={i} className={`px-1 py-2 ${i ? "cifra text-right text-tinta/75" : "text-tinta/85"}`}>{v}</td>)}
             </tr>
           ))}
         </tbody>
@@ -179,4 +179,4 @@ function Tabla({ cabeza, filas }: { cabeza: string[]; filas: (string | number)[]
   );
 }
 
-const Cargando = () => <div className="h-[260px] animate-pulse rounded-xl bg-white/[0.03]" />;
+const Cargando = () => <div className="h-[260px] animate-pulse rounded-xl bg-capa/[0.03]" />;

@@ -40,14 +40,14 @@ export default function Hoy() {
       <section className="vidrio p-4">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Cifra titulo="Camiones" valor={vigentes.length} />
-          <Cifra titulo="Llegaron" valor={llegaron} color="text-emerald-300" />
-          <Cifra titulo="No llegaron" valor={no} color="text-rose-300" />
+          <Cifra titulo="Llegaron" valor={llegaron} color="text-ok" />
+          <Cifra titulo="No llegaron" valor={no} color="text-malo" />
           <Cifra titulo="Toneladas" valor={toneladas(ton) || "0 t"} />
         </div>
         {vigentes.length > 0 && (
           <div className="mt-4">
-            <div className="mb-1.5 flex justify-between text-[11px] text-white/40"><span>Avance del día</span><span className="cifra">{llegaron + no} de {vigentes.length} marcados</span></div>
-            <div className="flex h-1.5 gap-[2px] overflow-hidden rounded-full bg-white/[0.06]">
+            <div className="mb-1.5 flex justify-between text-[11px] text-tinta/40"><span>Avance del día</span><span className="cifra">{llegaron + no} de {vigentes.length} marcados</span></div>
+            <div className="flex h-1.5 gap-[2px] overflow-hidden rounded-full bg-capa/[0.06]">
               <motion.div className="h-full rounded-full bg-emerald-400" initial={{ width: 0 }} animate={{ width: `${(llegaron / vigentes.length) * 100}%` }} transition={{ duration: 0.8, ease: "easeOut" }} />
               <motion.div className="h-full rounded-full bg-rose-400" initial={{ width: 0 }} animate={{ width: `${(no / vigentes.length) * 100}%` }} transition={{ duration: 0.8, ease: "easeOut", delay: 0.1 }} />
             </div>
@@ -62,7 +62,7 @@ export default function Hoy() {
             const edita = puedeEditar(c.tipo) && activo(c);
             return (
               <motion.div layout key={c.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
-                className={`relative overflow-hidden rounded-[16px] border backdrop-blur-xl transition-colors ${ESTILO[c.estado].tarjeta}`}>
+                className={`relative overflow-hidden rounded-[18px] border shadow-[inset_0_1px_0_var(--g-filo),var(--g-sombra)] transition-colors ${ESTILO[c.estado].tarjeta}`}>
                 <span className={`absolute bottom-3 left-0 top-3 w-[3px] rounded-full ${ACENTO[c.tipo]}`} />
                 <div className="flex items-center gap-3 p-3 pl-4">
                   <button onClick={() => setAbierto(c)} className="min-w-0 flex-1 text-left">
@@ -71,16 +71,16 @@ export default function Hoy() {
                       <TipoChip tipo={c.tipo} />
                       {c.estado !== "Agendado" && <EstadoChip estado={c.estado} />}
                     </div>
-                    <div className={`truncate font-semibold ${ESTILO[c.estado].texto}`}>{c.cliente} <span className="font-normal text-white/55">· {c.obra}</span></div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-xs text-white/60">
+                    <div className={`truncate font-semibold ${ESTILO[c.estado].texto}`}>{c.cliente} <span className="font-normal text-tinta/55">· {c.obra}</span></div>
+                    <div className="mt-0.5 flex items-center gap-1.5 text-xs text-tinta/60">
                       {toneladas(c.toneladas)} <VendedorChip codigo={c.vendedor} /> <FamiliaChip familia={c.familia} />
-                      {c.uid && <Mail size={12} className="text-white/35" />}
+                      {c.uid && <Mail size={12} className="text-tinta/35" />}
                     </div>
                   </button>
                   {edita && (
                     <div className="flex shrink-0 gap-1.5">
-                      <button onClick={() => marcar(c, "Llegó")} className={`grid h-12 w-12 place-items-center rounded-xl border transition ${c.estado === "Llegó" ? "border-emerald-300 bg-emerald-400/40" : "border-white/15 bg-white/[0.06] hover:bg-emerald-400/20"}`} aria-label="Llegó"><Check /></button>
-                      <button onClick={() => marcar(c, "No llegó")} className={`grid h-12 w-12 place-items-center rounded-xl border transition ${c.estado === "No llegó" ? "border-rose-300 bg-rose-500/40" : "border-white/15 bg-white/[0.06] hover:bg-rose-500/20"}`} aria-label="No llegó"><XCircle /></button>
+                      <button onClick={() => marcar(c, "Llegó")} className={`grid h-12 w-12 place-items-center rounded-xl border transition ${c.estado === "Llegó" ? "border-emerald-300 bg-emerald-400/40" : "border-capa/15 bg-capa/[0.06] hover:bg-emerald-400/20"}`} aria-label="Llegó"><Check /></button>
+                      <button onClick={() => marcar(c, "No llegó")} className={`grid h-12 w-12 place-items-center rounded-xl border transition ${c.estado === "No llegó" ? "border-rose-300 bg-rose-500/40" : "border-capa/15 bg-capa/[0.06] hover:bg-rose-500/20"}`} aria-label="No llegó"><XCircle /></button>
                     </div>
                   )}
                 </div>
@@ -102,8 +102,8 @@ export default function Hoy() {
 
 function Cifra({ titulo, valor, color = "" }: { titulo: string; valor: number | string; color?: string }) {
   return (
-    <div className="rounded-[12px] border border-white/[0.06] bg-white/[0.025] px-3.5 py-2.5">
-      <div className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-white/40">{titulo}</div>
+    <div className="rounded-[12px] border border-capa/[0.06] bg-capa/[0.025] px-3.5 py-2.5">
+      <div className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-tinta/40">{titulo}</div>
       <div className={`cifra mt-0.5 text-[26px] font-semibold ${color}`}>{valor}</div>
     </div>
   );

@@ -34,7 +34,7 @@ export default function Pendientes() {
 
   return (
     <div className="space-y-4">
-      <Encabezado titulo="Pendientes por confirmar" sub={<><span className="cifra text-white/70">{abiertos}</span> abiertos: el cliente pidió un despacho o devolución y todavía no tiene día y hora confirmados.</>}>
+      <Encabezado titulo="Pendientes por confirmar" sub={<><span className="cifra text-tinta/70">{abiertos}</span> abiertos: el cliente pidió un despacho o devolución y todavía no tiene día y hora confirmados.</>}>
         <Segmento opciones={TIPOS_OPCIONES} valor={tipo} cambiar={setTipo} />
         <Segmento opciones={[{ valor: "abierto" as const, nombre: "Abiertos" }, { valor: "cerrado" as const, nombre: "Cerrados" }]} valor={ver} cambiar={setVer} />
       </Encabezado>
@@ -43,19 +43,19 @@ export default function Pendientes() {
       <div className="grid gap-2.5 xl:grid-cols-2">
         <AnimatePresence initial={false}>
           {lista.slice(0, 120).map((p) => (
-            <motion.div layout key={p.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} className="vidrio p-4 transition-colors hover:border-white/[0.12]">
-              <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-white/40">
+            <motion.div layout key={p.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} className="vidrio p-4 transition-colors hover:border-capa/[0.12]">
+              <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-tinta/40">
                 <TipoChip tipo={p.tipo} />
                 <span>{p.fecha.replace("T", " ")}</span>
                 {p.cotizacion && <span>· cot. {p.cotizacion}</span>}
               </div>
-              <div className="text-[15px] font-semibold tracking-tight">{p.cliente || p.asunto}{p.obra && <span className="font-normal text-white/45"> · {p.obra}</span>}</div>
+              <div className="text-[15px] font-semibold tracking-tight">{p.cliente || p.asunto}{p.obra && <span className="font-normal text-tinta/45"> · {p.obra}</span>}</div>
               <div className="my-1.5 flex flex-wrap gap-1">
-                {p.falta.map((f) => <span key={f} className="chip bg-amber-300/[0.1] text-amber-200/90">{FALTA[f] || f}</span>)}
-                {p.fechaPropuesta && <span className="chip bg-white/[0.06] text-white/60">propuesto: {p.fechaPropuesta}</span>}
+                {p.falta.map((f) => <span key={f} className="chip bg-aviso/[0.12] text-aviso">{FALTA[f] || f}</span>)}
+                {p.fechaPropuesta && <span className="chip bg-capa/[0.06] text-tinta/60">propuesto: {p.fechaPropuesta}</span>}
               </div>
-              <p className="line-clamp-3 text-[13px] leading-relaxed text-white/60">{p.resumen}</p>
-              {p.estado === "cerrado" && <p className="mt-2 text-xs text-emerald-200/80">Cerrado: {p.cierre}</p>}
+              <p className="line-clamp-3 text-[13px] leading-relaxed text-tinta/60">{p.resumen}</p>
+              {p.estado === "cerrado" && <p className="mt-2 text-xs text-ok">Cerrado: {p.cierre}</p>}
               <div className="mt-3 flex flex-wrap gap-2">
                 {edita && p.estado === "abierto" && <button className="boton-primario" onClick={() => setAgendar(p)}><CalendarPlus size={15} />Agendar</button>}
                 {edita && p.estado === "abierto" && <button className="boton" onClick={() => setCerrar(p)}><CheckCheck size={15} />Cerrar</button>}
@@ -76,7 +76,7 @@ export default function Pendientes() {
           setAgendar(null);
         }} />
       <Modal abierto={!!cerrar} cerrar={() => setCerrar(null)} titulo="Cerrar pendiente">
-        <p className="mb-3 text-sm text-white/65">¿Por qué se cierra sin agendarlo aquí?</p>
+        <p className="mb-3 text-sm text-tinta/65">¿Por qué se cierra sin agendarlo aquí?</p>
         <div className="grid gap-2">
           {MOTIVOS.map((m) => <button key={m} className="boton justify-start" onClick={async () => { if (cerrar) await cambiar(cerrar.id, { estado: "cerrado", cierre: m }); setCerrar(null); }}>{m}</button>)}
         </div>

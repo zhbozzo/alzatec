@@ -44,25 +44,25 @@ export default function Pizarra() {
   return (
     <div className="space-y-4">
       <Encabezado titulo="Pizarra" sub={<>Semana del {rangoSemana(lunes)} · {visibles.filter(activo).length} camiones · <span className="cifra">{toneladas(visibles.filter(activo).reduce((s, c) => s + (c.toneladas || 0), 0)) || "0 t"}</span></>}>
-        <div className="flex items-center rounded-[11px] border border-white/[0.07] bg-black/20 p-[3px]">
-          <button className="grid h-8 w-8 place-items-center rounded-[8px] text-white/60 hover:bg-white/[0.06] hover:text-white" onClick={() => setLunes(sumarDias(lunes, -7))} aria-label="Semana anterior"><ChevronLeft size={16} /></button>
-          <button className="h-8 rounded-[8px] px-3 text-[13px] text-white/75 hover:bg-white/[0.06] hover:text-white" onClick={() => setLunes(diaSemana(hoy) === 0 ? sumarDias(hoy, 1) : lunesDe(hoy))}>Esta semana</button>
-          <button className="grid h-8 w-8 place-items-center rounded-[8px] text-white/60 hover:bg-white/[0.06] hover:text-white" onClick={() => setLunes(sumarDias(lunes, 7))} aria-label="Semana siguiente"><ChevronRight size={16} /></button>
+        <div className="flex items-center rounded-[11px] border border-capa/[0.07] bg-capa/[0.04] p-[3px]">
+          <button className="grid h-8 w-8 place-items-center rounded-[8px] text-tinta/60 hover:bg-capa/[0.06] hover:text-tinta" onClick={() => setLunes(sumarDias(lunes, -7))} aria-label="Semana anterior"><ChevronLeft size={16} /></button>
+          <button className="h-8 rounded-[8px] px-3 text-[13px] text-tinta/75 hover:bg-capa/[0.06] hover:text-tinta" onClick={() => setLunes(diaSemana(hoy) === 0 ? sumarDias(hoy, 1) : lunesDe(hoy))}>Esta semana</button>
+          <button className="grid h-8 w-8 place-items-center rounded-[8px] text-tinta/60 hover:bg-capa/[0.06] hover:text-tinta" onClick={() => setLunes(sumarDias(lunes, 7))} aria-label="Semana siguiente"><ChevronRight size={16} /></button>
         </div>
         <Segmento opciones={TIPOS_OPCIONES} valor={filtro} cambiar={setFiltro} />
         {tiposEdita.length > 0 && <button className="boton-primario" onClick={() => agregar(hoy >= lunes && hoy <= sumarDias(lunes, 6) ? hoy : lunes)}><Plus size={15} strokeWidth={2.2} />Agregar camión</button>}
       </Encabezado>
 
       {choques > 0 && (
-        <div className="vidrio flex items-center gap-2.5 !border-amber-300/20 px-4 py-2.5 text-[13px] text-amber-100/90">
-          <AlertTriangle size={15} className="text-amber-300" /> {choques} camiones comparten horario esta semana. Están marcados con borde ámbar.
+        <div className="vidrio flex items-center gap-2.5 !border-aviso/30 px-4 py-2.5 text-[14px] font-medium text-aviso">
+          <AlertTriangle size={16} className="text-aviso" /> {choques} camiones comparten horario esta semana. Están marcados con borde ámbar.
         </div>
       )}
 
       {/* Escritorio: días por horarios, como la pizarra de Pato */}
       <section className="vidrio hidden overflow-x-auto p-2 lg:block">
         <div className="min-w-[1180px]">
-          <div className="flex px-1 text-[11px] font-medium text-white/35">
+          <div className="flex px-1 text-[11px] font-medium text-tinta/35">
             <div className="w-[128px] shrink-0" />
             <div className="relative h-6 flex-1">
               {HORARIOS.map((h, i) => <div key={h} className="absolute text-center" style={pos(i, 1, 0)}>{h}</div>)}
@@ -77,49 +77,49 @@ export default function Pizarra() {
             const esHoy = d === hoy;
             return (
               <motion.div key={d} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: fila * 0.04 }}
-                className={`relative flex rounded-[14px] ${esHoy ? "bg-gradient-to-r from-despacho/[0.09] via-despacho/[0.03] to-transparent ring-1 ring-inset ring-despacho/25" : fila % 2 ? "" : "bg-white/[0.012]"}`}>
+                className={`relative flex rounded-[14px] ${esHoy ? "bg-gradient-to-r from-despacho/[0.09] via-despacho/[0.03] to-transparent ring-1 ring-inset ring-despacho/25" : fila % 2 ? "" : "bg-capa/[0.012]"}`}>
                 <div className="w-[128px] shrink-0 px-2 py-3">
-                  <div className={`text-[13.5px] font-semibold tracking-tight first-letter:uppercase ${esHoy ? "text-despacho-suave" : "text-white/90"}`}>{corto(d)}</div>
-                  <div className="text-[11.5px] text-white/40">{esHoy ? <span className="mr-1 rounded bg-despacho/20 px-1 py-px text-[10px] font-semibold uppercase tracking-wider text-despacho-suave">Hoy</span> : null}{delDia.length} camiones</div>
+                  <div className={`text-[13.5px] font-semibold tracking-tight first-letter:uppercase ${esHoy ? "text-despacho-tinta" : "text-tinta/90"}`}>{corto(d)}</div>
+                  <div className="text-[11.5px] text-tinta/40">{esHoy ? <span className="mr-1 rounded bg-despacho/20 px-1 py-px text-[10px] font-semibold uppercase tracking-wider text-despacho-tinta">Hoy</span> : null}{delDia.length} camiones</div>
                 </div>
                 <div className="relative flex-1" style={{ height: Math.max(carriles, 1) * FILA + 10 }}>
                   {HORARIOS.map((h, i) => (
                     <button key={h} onClick={() => agregar(d, h)} disabled={!tiposEdita.length}
-                      className={`group absolute top-0 h-full border-l border-white/[0.04] ${i === 9 ? "!border-l-2 !border-dashed !border-white/[0.08]" : ""} transition-colors hover:bg-white/[0.025]`}
+                      className={`group absolute top-0 h-full border-l border-capa/[0.04] ${i === 9 ? "!border-l-2 !border-dashed !border-capa/[0.08]" : ""} transition-colors hover:bg-capa/[0.025]`}
                       style={pos(i, 1, 0)} aria-label={`Agregar el ${corto(d)} a las ${h}`}>
-                      {tiposEdita.length > 0 && <Plus size={13} className="mx-auto text-white/0 transition group-hover:text-white/25" />}
+                      {tiposEdita.length > 0 && <Plus size={13} className="mx-auto text-tinta/0 transition group-hover:text-tinta/25" />}
                     </button>
                   ))}
                   {conHora.map(({ camion: c, col, ancho, carril, choque }) => (
                     <motion.button key={c.id} onClick={() => setAbierto(c)} title={`${c.cliente} · ${c.obra}`} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
-                      className={`absolute overflow-hidden rounded-[11px] border text-left backdrop-blur-xl hover:z-20 hover:-translate-y-0.5 hover:!bg-[#16181f] ${ancho === 1 ? "hover:min-w-[190px]" : ""} [transition:min-width_.2s,transform_.2s,border-color_.2s,box-shadow_.2s] transition-[border-color,box-shadow] hover:shadow-[0_10px_30px_-10px_rgba(0,0,0,.7)] ${ESTILO[c.estado].tarjeta} ${choque ? "!border-amber-300/60 shadow-[0_0_0_1px_rgba(252,211,77,.25)]" : ""}`}
+                      className={`absolute overflow-hidden rounded-[12px] border text-left shadow-[inset_0_1px_0_var(--g-filo),0_6px_16px_-10px_rgba(4,35,78,.35)] hover:z-20 hover:-translate-y-0.5 hover:!bg-[var(--g-sup-hover)] ${ancho === 1 ? "hover:min-w-[190px]" : ""} [transition:min-width_.2s,transform_.2s,border-color_.2s,box-shadow_.2s] transition-[border-color,box-shadow] hover:shadow-[0_10px_30px_-10px_rgba(0,0,0,.7)] ${ESTILO[c.estado].tarjeta} ${choque ? "!border-aviso/70 ring-2 ring-aviso/20" : ""}`}
                       style={{ ...pos(col, ancho), top: carril * FILA + 5, height: FILA - 8 }}>
                       <span className={`absolute bottom-2 left-0 top-2 w-[2px] rounded-full ${ACENTO[c.tipo]}`} />
                       {c.estado !== "Agendado" && <span className={`absolute right-2 top-2 h-1.5 w-1.5 rounded-full ${ESTILO[c.estado].punto}`} />}
                       <div className="flex h-full flex-col justify-between py-2 pl-3 pr-2">
-                        <div className={`truncate pr-2 text-[12.5px] font-semibold leading-tight tracking-tight text-white/95 ${ESTILO[c.estado].texto}`}>{c.cliente}</div>
-                        <div className="truncate text-[11px] text-white/45">{c.obra || c.camion}</div>
+                        <div className={`truncate pr-2 text-[12.5px] font-semibold leading-tight tracking-tight text-tinta/95 ${ESTILO[c.estado].texto}`}>{c.cliente}</div>
+                        <div className="truncate text-[11px] text-tinta/45">{c.obra || c.camion}</div>
                         <div className="flex items-center gap-1 overflow-hidden whitespace-nowrap">
-                          {c.toneladas !== null && <span className="cifra text-[11px] font-medium text-white/75">{toneladas(c.toneladas)}</span>}
+                          {c.toneladas !== null && <span className="cifra text-[11px] font-medium text-tinta/75">{toneladas(c.toneladas)}</span>}
                           <VendedorChip codigo={c.vendedor} /><FamiliaChip familia={c.familia} />
-                          {c.uid ? <Mail size={11} className="ml-auto shrink-0 text-white/25" /> : <PenLine size={11} className="ml-auto shrink-0 text-white/25" />}
+                          {c.uid ? <Mail size={11} className="ml-auto shrink-0 text-tinta/25" /> : <PenLine size={11} className="ml-auto shrink-0 text-tinta/25" />}
                         </div>
                       </div>
                     </motion.button>
                   ))}
                 </div>
-                <div className="w-[190px] shrink-0 space-y-1 border-l border-white/[0.05] p-1.5">
+                <div className="w-[190px] shrink-0 space-y-1 border-l border-capa/[0.05] p-1.5">
                   {sinHora.map((c) => (
                     <button key={c.id} onClick={() => setAbierto(c)} className={`relative block w-full overflow-hidden rounded-[9px] border py-1.5 pl-3 pr-2 text-left text-[12px] transition-colors ${ESTILO[c.estado].tarjeta}`}>
                       <span className={`absolute bottom-1.5 left-0 top-1.5 w-[2px] rounded-full ${ACENTO[c.tipo]}`} />
-                      <span className={`font-semibold text-white/90 ${ESTILO[c.estado].texto}`}>{c.cliente}</span>
-                      <span className="text-white/40"> · {c.horaTexto && c.horaTexto !== "sin hora" ? c.horaTexto : c.obra}</span>
-                      {c.toneladas !== null && <span className="cifra float-right text-white/55">{toneladas(c.toneladas)}</span>}
+                      <span className={`font-semibold text-tinta/90 ${ESTILO[c.estado].texto}`}>{c.cliente}</span>
+                      <span className="text-tinta/40"> · {c.horaTexto && c.horaTexto !== "sin hora" ? c.horaTexto : c.obra}</span>
+                      {c.toneladas !== null && <span className="cifra float-right text-tinta/55">{toneladas(c.toneladas)}</span>}
                     </button>
                   ))}
                 </div>
-                <div className="w-[118px] shrink-0 border-l border-white/[0.05] px-3 py-2.5 text-[11px] text-white/50">
-                  <div className="cifra text-[15px] font-semibold text-white">{toneladas(t()) || "0 t"}</div>
+                <div className="w-[118px] shrink-0 border-l border-capa/[0.05] px-3 py-2.5 text-[11px] text-tinta/50">
+                  <div className="cifra text-[15px] font-semibold text-tinta">{toneladas(t()) || "0 t"}</div>
                   <div className="mt-1 flex flex-wrap gap-x-2">
                     {(["M", "E", "A"] as const).map((f) => t(f) > 0 && <span key={f}><FamiliaChip familia={f} /> {toneladas(t(f))}</span>)}
                   </div>
@@ -138,18 +138,18 @@ export default function Pizarra() {
             <div key={d} className={`vidrio p-3 ${d === hoy ? "ring-1 ring-despacho/50" : ""}`}>
               <div className="mb-2 flex items-baseline justify-between">
                 <div className="font-semibold first-letter:uppercase">{corto(d)}{d === hoy ? " · hoy" : ""}</div>
-                <div className="text-xs text-white/50">{lista.filter(activo).length} camiones</div>
+                <div className="text-xs text-tinta/50">{lista.filter(activo).length} camiones</div>
               </div>
               <div className="space-y-1.5">
                 {lista.map((c) => (
                   <button key={c.id} onClick={() => setAbierto(c)} className={`relative flex w-full items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left ${ESTILO[c.estado].tarjeta}`}>
                     <span className={`absolute inset-y-0 left-0 w-1 ${ACENTO[c.tipo]}`} />
                     <span className="w-12 shrink-0 text-sm font-semibold">{c.hora || "—"}</span>
-                    <span className="min-w-0 flex-1"><span className={`block truncate text-sm font-medium ${ESTILO[c.estado].texto}`}>{c.cliente}</span><span className="block truncate text-xs text-white/50">{c.obra}</span></span>
-                    <span className="text-xs text-white/70">{toneladas(c.toneladas)}</span>
+                    <span className="min-w-0 flex-1"><span className={`block truncate text-sm font-medium ${ESTILO[c.estado].texto}`}>{c.cliente}</span><span className="block truncate text-xs text-tinta/50">{c.obra}</span></span>
+                    <span className="text-xs text-tinta/70">{toneladas(c.toneladas)}</span>
                   </button>
                 ))}
-                {!lista.length && <div className="py-2 text-center text-xs text-white/40">Sin camiones</div>}
+                {!lista.length && <div className="py-2 text-center text-xs text-tinta/40">Sin camiones</div>}
               </div>
             </div>
           );
@@ -173,11 +173,11 @@ export default function Pizarra() {
 
 function Leyenda() {
   const items: [string, string][] = [
-    ["bg-white/60", "Agendado"], ["bg-emerald-400", "Llegó"], ["bg-rose-400", "No llegó"], ["bg-amber-300", "Revisar"],
+    ["bg-capa/60", "Agendado"], ["bg-emerald-400", "Llegó"], ["bg-rose-400", "No llegó"], ["bg-amber-300", "Revisar"],
     ["bg-orange-400", "Reagendado"], ["bg-slate-400", "Anulado"],
   ];
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs text-white/50">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs text-tinta/50">
       {items.map(([c, n]) => <span key={n} className="flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${c}`} />{n}</span>)}
       <span className="flex items-center gap-1.5"><span className="h-3 w-1 rounded bg-despacho" />Despacho</span>
       <span className="flex items-center gap-1.5"><span className="h-3 w-1 rounded bg-devolucion" />Devolución</span>
