@@ -22,5 +22,10 @@ Diseño: el sistema "vidrio" del panel de Duemint (`duemint-ops/templates-duemin
 ## Entrada
 - Correo autorizado (colección `usuarios`: Pato bodega, Andrea despachos, Javier devoluciones, gerencia, Lorenzo admin) + código de 6 dígitos enviado desde agente@ (SMTP de mail.alzatec.com), válido 10 minutos y 5 intentos. Sesión firmada en una cookie por 30 días (`SESSION_SECRET`). Sin `SESSION_SECRET` el panel queda abierto en modo demo. Lorenzo (admin) puede "ver como" otro perfil.
 
-## Falta
-- **Vercel**: falta el token (secreto de red `api.vercel.com`, `Authorization: Bearer …`). Variables del proyecto: `PANEL_SA_KEY` (del secreto `panel-sa-key`), `SESSION_SECRET` (al azar), `SMTP_PASS` (del secreto `agente-pw`); se copian sin mostrarlas.
+## Publicado (2-dic-2026)
+- **URL: https://alzatec-agenda.vercel.app** (proyecto `alzatec-agenda` en Vercel, cuenta `lbozzo-3986`, equipo `lorenzo-vercel1`). Se entra con el correo autorizado y el código de 6 dígitos que llega desde agente@.
+- Variables de producción (cargadas sin mostrarlas): `PANEL_SA_KEY` (secreto `panel-sa-key`), `SMTP_PASS` (secreto `agente-pw`), `SESSION_SECRET` (al azar), `SMTP_USER`, `SMTP_HOST`, `SMTP_PORT`. Si se cambia `SESSION_SECRET`, todos tienen que volver a entrar.
+- Token de Vercel: secreto de red del entorno (host `api.vercel.com`). En la API mandar `Authorization: Bearer proxy-injected`; en la CLI `--token proxyinjected` (la CLI no acepta guiones) y el proxy pone el real.
+- **Volver a desplegar** (desde la raíz del repo): `npx -y vercel@latest deploy --prod --yes --token proxyinjected --cwd panel`. `panel/.vercel/project.json` (fuera del repo) lleva `{"projectId":"prj_oGk2ini8WRdjdC360o6yJ287neag","orgId":"team_BKuOUMMJapKvJFLxPnUe795H"}`; si falta, crearlo con eso. `panel/.vercelignore` deja fuera `datos-demo`, `herramientas`, `node_modules` y `.next`.
+- Vercel rechaza versiones de Next.js con vulnerabilidades conocidas: se subió a 15.5.29. Si vuelve a pasar, `npm install next@15` (última 15.x) en `panel/` y desplegar de nuevo.
+- Verificado: `/entrar` carga (200); sin sesión `/pizarra` lleva a `/entrar` y `/api/pendientes` da 401.
