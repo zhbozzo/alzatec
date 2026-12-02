@@ -1,0 +1,195 @@
+"use client";
+import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import { AlertTriangle, ChevronLeft, ChevronRight, Mail, PenLine, Plus } from "lucide-react";
+import Cajon from "./Cajon";
+import FormCamion from "./FormCamion";
+import ModalCorreo from "./ModalCorreo";
+import { useCamiones } from "./datos";
+import { useSesion } from "./Sesion";
+import { ACENTO, ESTILO, FamiliaChip, VendedorChip, toneladas } from "./ui";
+import { corto, diaSemana, hoyChile, lunesDe, rangoSemana, sumarDias } from "@/lib/fechas";
+import { HORARIOS, activo, ubicar } from "@/lib/rampa";
+import { ROLES, type Camion, type Tipo } from "@/lib/tipos";
+
+const N = HORARIOS.length;
+const FILA = 74; // px por carril
+const pos = (col: number, ancho = 1, margen = 3) => ({ left: `calc(${(col / N) * 100}% + ${margen}px)`, width: `calc(${(ancho / N) * 100}% - ${2 * margen}px)` });
+
+export default function Pizarra() {
+  const { rol, puedeEditar } = useSesion();
+  const hoy = hoyChile();
+  const [lunes, setLunes] = useState(diaSemana(hoy) === 0 ? sumarDias(hoy, 1) : lunesDe(hoy));
+  const [filtro, setFiltro] = useState<Tipo | "Todos">(ROLES[rol].tipo);
+  const { camiones, cambiar, crear } = useCamiones(lunes, sumarDias(lunes, 6));
+  const [abierto, setAbierto] = useState<Camion | null>(null);
+  const [form, setForm] = useState<{ titulo: string; inicial: Partial<Camion> } | null>(null);
+  const [correo, setCorreo] = useState<string | null>(null);
+
+  const visibles = camiones.filter((c) => filtro === "Todos" || c.tipo === filtro);
+  const dias = Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i))
+    .filter((d, i) => i < 5 || visibles.some((c) => c.fecha === d));
+  const porDia = useMemo(() => Object.fromEntries(dias.map((d) => [d, ubicar(visibles.filter((c) => c.fecha === d))])), [visibles, dias]);
+  const tiposEdita = ROLES[rol].edita;
+  const choques = Object.values(porDia).reduce((n, u) => n + u.conHora.filter((x) => x.choque).length, 0);
+  const actual = abierto && camiones.find((c) => c.id === abierto.id);
+
+  function agregar(fecha = "", hora = "") {
+    if (!tiposEdita.length) return;
+    setForm({ titulo: "Agregar camión", inicial: { fecha, hora, tipo: filtro !== "Todos" && tiposEdita.includes(filtro) ? filtro : tiposEdita[0] } });
+  }
+
+  return (
+    <div className="space-y-4">
+      <header className="vidrio flex flex-wrap items-center gap-3 p-3 sm:p-4">
+        <div className="mr-auto">
+          <h1 className="text-xl font-semibold">Pizarra</h1>
+          <p className="text-sm text-white/55">Semana del {rangoSemana(lunes)}</p>
+        </div>
+        <div className="flex items-center gap-1">
+          <button className="boton !px-2.5" onClick={() => setLunes(sumarDias(lunes, -7))} aria-label="Semana anterior"><ChevronLeft size={18} /></button>
+          <button className="boton" onClick={() => setLunes(diaSemana(hoy) === 0 ? sumarDias(hoy, 1) : lunesDe(hoy))}>Esta semana</button>
+          <button className="boton !px-2.5" onClick={() => setLunes(sumarDias(lunes, 7))} aria-label="Semana siguiente"><ChevronRight size={18} /></button>
+        </div>
+        <div className="flex rounded-xl border border-white/10 bg-white/[0.04] p-1 text-sm">
+          {(["Despacho", "Devolución", "Todos"] as const).map((t) => (
+            <button key={t} onClick={() => setFiltro(t)} className={`relative rounded-lg px-3 py-1.5 ${filtro === t ? "text-white" : "text-white/55 hover:text-white/80"}`}>
+              {filtro === t && <motion.span layoutId="filtro" className="absolute inset-0 rounded-lg bg-white/[0.12]" />}
+              <span className="relative">{t === "Despacho" ? "Despachos" : t === "Devolución" ? "Devoluciones" : "Todos"}</span>
+            </button>
+          ))}
+        </div>
+        {tiposEdita.length > 0 && <button className="boton-primario" onClick={() => agregar(hoy >= lunes && hoy <= sumarDias(lunes, 6) ? hoy : lunes)}><Plus size={16} />Agregar camión</button>}
+      </header>
+
+      {choques > 0 && (
+        <div className="vidrio flex items-center gap-2 border-amber-300/30 px-4 py-2.5 text-sm text-amber-100">
+          <AlertTriangle size={16} /> Hay {choques} camiones que comparten horario esta semana (marcados en amarillo).
+        </div>
+      )}
+
+      {/* Escritorio: días por horarios, como la pizarra de Pato */}
+      <section className="vidrio hidden overflow-x-auto p-3 lg:block">
+        <div className="min-w-[1180px]">
+          <div className="flex text-xs font-semibold text-white/50">
+            <div className="w-[128px] shrink-0" />
+            <div className="relative h-6 flex-1">
+              {HORARIOS.map((h, i) => <div key={h} className="absolute text-center" style={pos(i, 1, 0)}>{h}</div>)}
+            </div>
+            <div className="w-[190px] shrink-0 pb-2 pl-3">Sin hora</div>
+            <div className="w-[118px] shrink-0 pb-2 pl-3">Total</div>
+          </div>
+          {dias.map((d, fila) => {
+            const { conHora, sinHora, carriles } = porDia[d];
+            const delDia = visibles.filter((c) => c.fecha === d && activo(c));
+            const t = (f?: string) => delDia.filter((c) => !f || c.familia === f).reduce((s, c) => s + (c.toneladas || 0), 0);
+            const esHoy = d === hoy;
+            return (
+              <motion.div key={d} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: fila * 0.04 }}
+                className={`flex border-t border-white/[0.07] ${esHoy ? "rounded-xl bg-despacho/[0.07] ring-1 ring-despacho/40" : ""}`}>
+                <div className="w-[128px] shrink-0 px-2 py-3">
+                  <div className={`text-sm font-semibold first-letter:uppercase ${esHoy ? "text-despacho-suave" : ""}`}>{corto(d)}</div>
+                  <div className="text-xs text-white/45">{delDia.length} camiones{esHoy ? " · hoy" : ""}</div>
+                </div>
+                <div className="relative flex-1" style={{ height: Math.max(carriles, 1) * FILA + 10 }}>
+                  {HORARIOS.map((h, i) => (
+                    <button key={h} onClick={() => agregar(d, h)} disabled={!tiposEdita.length}
+                      className={`group absolute top-0 h-full border-l border-white/[0.05] ${i === 9 ? "!border-dashed !border-white/15" : ""} hover:bg-white/[0.03]`}
+                      style={pos(i, 1, 0)} aria-label={`Agregar el ${corto(d)} a las ${h}`}>
+                      {tiposEdita.length > 0 && <Plus size={14} className="mx-auto text-white/0 transition group-hover:text-white/30" />}
+                    </button>
+                  ))}
+                  {conHora.map(({ camion: c, col, ancho, carril, choque }) => (
+                    <motion.button layout key={c.id} onClick={() => setAbierto(c)} whileHover={{ y: -2 }}
+                      className={`absolute overflow-hidden rounded-xl border text-left backdrop-blur-md transition-shadow hover:shadow-[0_8px_24px_rgba(0,0,0,.35)] ${ESTILO[c.estado].tarjeta} ${choque ? "!border-amber-300/80 ring-1 ring-amber-300/60" : ""}`}
+                      style={{ ...pos(col, ancho), top: carril * FILA + 5, height: FILA - 8 }}>
+                      <span className={`absolute inset-y-0 left-0 w-1 ${ACENTO[c.tipo]}`} />
+                      <div className="flex h-full flex-col justify-between py-1.5 pl-2.5 pr-1.5">
+                        <div className={`truncate text-[12.5px] font-semibold leading-tight ${ESTILO[c.estado].texto}`}>{c.cliente}</div>
+                        <div className="truncate text-[11px] text-white/55">{c.obra || c.camion}</div>
+                        <div className="flex items-center gap-1 overflow-hidden whitespace-nowrap">
+                          {c.toneladas !== null && <span className="text-[11px] font-medium text-white/80">{toneladas(c.toneladas)}</span>}
+                          <VendedorChip codigo={c.vendedor} /><FamiliaChip familia={c.familia} />
+                          {c.uid ? <Mail size={11} className="ml-auto shrink-0 text-white/35" /> : <PenLine size={11} className="ml-auto shrink-0 text-white/35" />}
+                        </div>
+                      </div>
+                    </motion.button>
+                  ))}
+                </div>
+                <div className="w-[190px] shrink-0 space-y-1.5 border-l border-white/[0.07] p-1.5">
+                  {sinHora.map((c) => (
+                    <button key={c.id} onClick={() => setAbierto(c)} className={`relative block w-full overflow-hidden rounded-lg border px-2.5 py-1.5 text-left text-xs ${ESTILO[c.estado].tarjeta}`}>
+                      <span className={`absolute inset-y-0 left-0 w-1 ${ACENTO[c.tipo]}`} />
+                      <span className={`font-semibold ${ESTILO[c.estado].texto}`}>{c.cliente}</span>
+                      <span className="text-white/50"> · {c.horaTexto && c.horaTexto !== "sin hora" ? c.horaTexto : c.obra}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="w-[118px] shrink-0 border-l border-white/[0.07] px-3 py-2.5 text-xs text-white/60">
+                  <div className="text-sm font-semibold text-white">{toneladas(t()) || "0 t"}</div>
+                  <div className="mt-1 flex flex-wrap gap-x-2">
+                    {(["M", "E", "A"] as const).map((f) => t(f) > 0 && <span key={f}><FamiliaChip familia={f} /> {toneladas(t(f))}</span>)}
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Celular: un día debajo del otro */}
+      <section className="space-y-3 lg:hidden">
+        {dias.map((d) => {
+          const lista = visibles.filter((c) => c.fecha === d).sort((a, b) => (a.hora || "99").localeCompare(b.hora || "99"));
+          return (
+            <div key={d} className={`vidrio p-3 ${d === hoy ? "ring-1 ring-despacho/50" : ""}`}>
+              <div className="mb-2 flex items-baseline justify-between">
+                <div className="font-semibold first-letter:uppercase">{corto(d)}{d === hoy ? " · hoy" : ""}</div>
+                <div className="text-xs text-white/50">{lista.filter(activo).length} camiones</div>
+              </div>
+              <div className="space-y-1.5">
+                {lista.map((c) => (
+                  <button key={c.id} onClick={() => setAbierto(c)} className={`relative flex w-full items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left ${ESTILO[c.estado].tarjeta}`}>
+                    <span className={`absolute inset-y-0 left-0 w-1 ${ACENTO[c.tipo]}`} />
+                    <span className="w-12 shrink-0 text-sm font-semibold">{c.hora || "—"}</span>
+                    <span className="min-w-0 flex-1"><span className={`block truncate text-sm font-medium ${ESTILO[c.estado].texto}`}>{c.cliente}</span><span className="block truncate text-xs text-white/50">{c.obra}</span></span>
+                    <span className="text-xs text-white/70">{toneladas(c.toneladas)}</span>
+                  </button>
+                ))}
+                {!lista.length && <div className="py-2 text-center text-xs text-white/40">Sin camiones</div>}
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      <Leyenda />
+
+      <Cajon camion={actual || null} cerrar={() => setAbierto(null)} cambiar={cambiar} verCorreo={setCorreo}
+        editar={(c) => { setAbierto(null); setForm({ titulo: "Editar camión", inicial: c }); }} />
+      <FormCamion abierto={!!form} cerrar={() => setForm(null)} titulo={form?.titulo || ""} inicial={form?.inicial}
+        tiposPermitidos={tiposEdita} otros={camiones}
+        guardar={async (c) => {
+          if (c.id) await cambiar(c.id, c); else await crear(c);
+          setForm(null);
+        }} />
+      <ModalCorreo uid={correo} cerrar={() => setCorreo(null)} />
+    </div>
+  );
+}
+
+function Leyenda() {
+  const items: [string, string][] = [
+    ["bg-white/60", "Agendado"], ["bg-emerald-400", "Llegó"], ["bg-rose-400", "No llegó"], ["bg-amber-300", "Revisar"],
+    ["bg-orange-400", "Reagendado"], ["bg-slate-400", "Anulado"],
+  ];
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs text-white/50">
+      {items.map(([c, n]) => <span key={n} className="flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${c}`} />{n}</span>)}
+      <span className="flex items-center gap-1.5"><span className="h-3 w-1 rounded bg-despacho" />Despacho</span>
+      <span className="flex items-center gap-1.5"><span className="h-3 w-1 rounded bg-devolucion" />Devolución</span>
+      <span className="flex items-center gap-1.5"><Mail size={12} />vino de un correo</span>
+      <span className="flex items-center gap-1.5"><PenLine size={12} />agregado a mano</span>
+    </div>
+  );
+}

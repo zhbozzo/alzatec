@@ -1,0 +1,22 @@
+import { NextResponse } from "next/server";
+import { crearCamion, listarCamiones } from "@/lib/repo";
+import { quien } from "@/lib/quien";
+import { ROLES, type Camion } from "@/lib/tipos";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req: Request) {
+  const u = new URL(req.url);
+  const desde = u.searchParams.get("desde") || "0000-00-00";
+  const hasta = u.searchParams.get("hasta") || "9999-99-99";
+  return NextResponse.json(await listarCamiones(desde, hasta));
+}
+
+export async function POST(req: Request) {
+  const yo = await quien();
+  const nuevo = (await req.json()) as Partial<Camion>;
+  if (!ROLES[yo.rol].edita.includes(nuevo.tipo || "Despacho"))
+    return NextResponse.json({ error: "No puedes agregar este tipo de camión" }, { status: 403 });
+  if (!nuevo.fecha || !nuevo.cliente) return NextResponse.json({ error: "Falta la fecha o el cliente" }, { status: 400 });
+  return NextResponse.json(await crearCamion(nuevo, yo.nombre));
+}

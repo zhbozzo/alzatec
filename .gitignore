@@ -7,3 +7,11 @@ datos/
 *.msg
 __pycache__/
 .pytest_cache/
+
+# datos reales para la demo del panel (no van al repositorio)
+panel/datos-demo/
+panel/node_modules/
+panel/.next/
+panel/next-env.d.ts
+panel/.vercel/
+panel/tsconfig.tsbuildinfo

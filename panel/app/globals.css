@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+html, body { background: #070b16; color: #e8edf7; min-height: 100%; }
+body { -webkit-font-smoothing: antialiased; }
+
+@layer components {
+  .vidrio { @apply rounded-2xl border border-white/[0.12] bg-white/[0.06] shadow-vidrio backdrop-blur-xl; }
+  .vidrio-fuerte { @apply rounded-2xl border border-white/[0.16] bg-[#121a2e]/70 shadow-vidrio backdrop-blur-2xl; }
+  .boton { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/[0.14] bg-white/[0.08] px-3.5 py-2 text-sm font-medium text-white/90 transition hover:bg-white/[0.14] active:scale-[.98] disabled:opacity-40; }
+  .boton-primario { @apply boton border-transparent bg-gradient-to-b from-[#ff5a62] to-[#d42a35] text-white shadow-[0_6px_20px_rgba(224,50,60,.35)] hover:from-[#ff6b72] hover:to-[#e0323c]; }
+  .campo { @apply w-full rounded-xl border border-white/[0.14] bg-white/[0.06] px-3 py-2 text-sm text-white placeholder-white/35 outline-none transition focus:border-white/30 focus:bg-white/[0.1]; }
+  .etiqueta { @apply mb-1 block text-xs font-medium uppercase tracking-wide text-white/50; }
+  .chip { @apply inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-none; }
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-track { background: transparent; }
+select.campo option { background: #121a2e; color: #e8edf7; }
