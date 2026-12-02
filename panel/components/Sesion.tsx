@@ -13,7 +13,7 @@ export function ProveedorSesion({ rolInicial, nombre, admin, superadmin = false,
   }, []);
   const puedeEditar = useCallback((t: Tipo) => ROLES[rol].edita.includes(t), [rol]);
   const salir = useCallback(async () => { await fetch("/api/salir", { method: "POST" }); location.href = "/entrar"; }, []);
-  return <Sesion.Provider value={{ rol, quien: nombre || ROLES[rol].quien, admin, superadmin, cambiarRol, puedeEditar, salir }}>{children}</Sesion.Provider>;
+  return <Sesion.Provider value={{ rol, quien: nombre || ROLES[rol].nombre, admin, superadmin, cambiarRol, puedeEditar, salir }}>{children}</Sesion.Provider>;
 }
 
 export function useSesion() {

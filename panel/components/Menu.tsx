@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { BarChart3, CalendarCheck2, ChevronDown, Inbox, LayoutGrid, LogOut, Monitor, Moon, Sun, Users } from "lucide-react";
+import Selector from "./Selector";
 import { useSesion } from "./Sesion";
 import { usePendientes } from "./datos";
 import { ROLES, type Rol } from "@/lib/tipos";
@@ -65,20 +66,25 @@ export default function Menu() {
           </nav>
           <div className="ml-auto flex items-center gap-2 md:ml-0">
             <button onClick={cambiarTema} className="boton !h-10 !w-10 !px-0" title={`Tema: ${Tema.nombre}`} aria-label={`Tema: ${Tema.nombre}`}><Tema.icono size={17} /></button>
-            <div className="boton relative !h-10 !pl-1.5 !pr-2.5">
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-b from-[#4E98FF] to-[#2474EA] text-[12px] font-bold text-white">{quien.slice(0, 1)}</span>
-              <span className="hidden text-left leading-tight sm:block">
-                <span className="block text-[13.5px]">{quien}</span>
-                <span className="block text-[11px] font-medium text-tinta/45">{admin ? `viendo como ${yo.quien}` : yo.nombre}</span>
-              </span>
-              {admin && <ChevronDown size={14} className="text-tinta/40" />}
-              {admin && (
-                <select aria-label="Ver como" className="absolute inset-0 cursor-pointer opacity-0" value={rol}
-                  onChange={(e) => { cambiarRol(e.target.value as Rol); location.href = ROLES[e.target.value as Rol].inicio; }}>
-                  {(Object.keys(ROLES) as Rol[]).map((r) => <option key={r} value={r}>{ROLES[r].quien} · {ROLES[r].nombre}</option>)}
-                </select>
-              )}
-            </div>
+            {(() => {
+              const persona = (abierto: boolean) => (
+                <>
+                  <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-b from-[#4E98FF] to-[#2474EA] text-[12px] font-bold text-white">{quien.slice(0, 1).toUpperCase()}</span>
+                  <span className="hidden text-left leading-tight sm:block">
+                    <span className="block text-[13.5px]">{quien}</span>
+                    <span className="block text-[11px] font-medium text-tinta/45">{admin ? `viendo como ${yo.nombre}` : yo.nombre}</span>
+                  </span>
+                  {admin && <ChevronDown size={14} className={`text-tinta/40 transition-transform ${abierto ? "rotate-180" : ""}`} />}
+                </>
+              );
+              return admin ? (
+                <Selector etiqueta="Ver el panel como" valor={rol} anchoMenu={250} className="boton !h-10 !pl-1.5 !pr-2.5" disparador={persona}
+                  opciones={(Object.keys(ROLES) as Rol[]).map((r) => ({ valor: r, nombre: ROLES[r].nombre, detalle: r === "admin" ? "Todo" : `Ver como ${ROLES[r].nombre.toLowerCase()}` }))}
+                  cambiar={(r) => { cambiarRol(r); location.href = ROLES[r].inicio; }} />
+              ) : (
+                <div className="boton !h-10 !pl-1.5 !pr-2.5">{persona(false)}</div>
+              );
+            })()}
             <button onClick={salir} className="boton !h-10 !w-10 !px-0" title="Salir" aria-label="Salir"><LogOut size={16} /></button>
           </div>
         </div>

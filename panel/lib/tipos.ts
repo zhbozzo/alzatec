@@ -55,12 +55,12 @@ export type Usuario = { nombre: string; correo: string; rol: Rol; super?: boolea
 /** Comercial (vendedor de la pizarra de Pato). El clasificador lo reconoce en los correos por su correo. */
 export type Comercial = { codigo: string; nombre: string; correo: string };
 
-export const ROLES: Record<Rol, { nombre: string; quien: string; tipo: Tipo | "Todos"; inicio: string; edita: Tipo[] }> = {
-  bodega: { nombre: "Bodega", quien: "Pato", tipo: "Despacho", inicio: "/pizarra", edita: ["Despacho", "Devolución"] },
-  despachos: { nombre: "Despachos", quien: "Andrea", tipo: "Despacho", inicio: "/pendientes", edita: ["Despacho"] },
-  devoluciones: { nombre: "Devoluciones", quien: "Javier", tipo: "Devolución", inicio: "/pendientes", edita: ["Devolución"] },
-  gerencia: { nombre: "Gerencia", quien: "Gerencia", tipo: "Todos", inicio: "/reportes", edita: [] },
-  admin: { nombre: "Administración", quien: "Lorenzo", tipo: "Todos", inicio: "/pizarra", edita: ["Despacho", "Devolución"] },
+export const ROLES: Record<Rol, { nombre: string; tipo: Tipo | "Todos"; inicio: string; edita: Tipo[] }> = {
+  bodega: { nombre: "Bodega", tipo: "Despacho", inicio: "/pizarra", edita: ["Despacho", "Devolución"] },
+  despachos: { nombre: "Despachos", tipo: "Despacho", inicio: "/pendientes", edita: ["Despacho"] },
+  devoluciones: { nombre: "Devoluciones", tipo: "Devolución", inicio: "/pendientes", edita: ["Devolución"] },
+  gerencia: { nombre: "Gerencia", tipo: "Todos", inicio: "/reportes", edita: [] },
+  admin: { nombre: "Administración", tipo: "Todos", inicio: "/pizarra", edita: ["Despacho", "Devolución"] },
 };
 
 export const FALTA: Record<string, string> = {

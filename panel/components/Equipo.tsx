@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Pencil, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import Encabezado from "./Encabezado";
+import Selector, { Casilla } from "./Selector";
 import { useSesion } from "./Sesion";
 import { ROLES, type Comercial, type Rol, type Usuario } from "@/lib/tipos";
 
@@ -78,14 +79,10 @@ function Personas({ usuarios, leer }: { usuarios: Usuario[]; leer: () => void })
         </div>
         <div className="sm:col-span-2">
           <label className="etiqueta">Perfil</label>
-          <select className="campo" value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value as Rol })}>
-            {ROLES_LISTA.map((r) => <option key={r} value={r}>{ROLES[r].nombre}: {QUE_HACE[r]}</option>)}
-          </select>
+          <Selector etiqueta="Perfil" valor={nuevo.rol} cambiar={(r) => setNuevo({ ...nuevo, rol: r })}
+            opciones={ROLES_LISTA.map((r) => ({ valor: r, nombre: ROLES[r].nombre, detalle: QUE_HACE[r] }))} />
         </div>
-        <label className="flex items-center gap-2 text-[13.5px] text-tinta/75">
-          <input type="checkbox" checked={nuevo.super} onChange={(e) => setNuevo({ ...nuevo, super: e.target.checked })} className="h-4 w-4 accent-[#2474EA]" />
-          Superadministrador (puede manejar el equipo)
-        </label>
+        <Casilla marcada={nuevo.super} cambiar={(v) => setNuevo({ ...nuevo, super: v })} detalle="Puede agregar personas y cambiar permisos">Superadministrador</Casilla>
         <button className="boton-primario justify-self-end" disabled={guardando}><UserPlus size={16} /> {guardando ? "Agregando…" : "Agregar persona"}</button>
       </form>
 
@@ -102,10 +99,8 @@ function Personas({ usuarios, leer }: { usuarios: Usuario[]; leer: () => void })
                 </div>
                 <div className="truncate text-[12.5px] text-tinta/50">{u.correo}</div>
               </div>
-              <select aria-label={`Perfil de ${u.nombre}`} className="campo !h-9 !w-auto !py-0 text-[13px]" value={u.rol} title={QUE_HACE[u.rol]}
-                onChange={(e) => cambiar(u, { rol: e.target.value as Rol })}>
-                {ROLES_LISTA.map((r) => <option key={r} value={r}>{ROLES[r].nombre}</option>)}
-              </select>
+              <Selector etiqueta={`Perfil de ${u.nombre}`} compacto className="!w-[150px]" anchoMenu={300} valor={u.rol} cambiar={(r) => cambiar(u, { rol: r })}
+                opciones={ROLES_LISTA.map((r) => ({ valor: r, nombre: ROLES[r].nombre, detalle: QUE_HACE[r] }))} />
               {superadmin && (
                 <button className="boton !h-9 !px-2.5 text-[12.5px]" onClick={() => cambiar(u, { super: !u.super })}
                   title={u.super ? "Quitar superadministrador" : "Hacer superadministrador"}>
@@ -147,11 +142,11 @@ function Comerciales({ comerciales, leer }: { comerciales: Comercial[]; leer: ()
         </div>
         <div>
           <label className="etiqueta">Nombre</label>
-          <input className="campo" required placeholder="Magaly Rojas" value={c.nombre} onChange={(e) => setC({ ...c, nombre: e.target.value })} />
+          <input className="campo" required placeholder="Nombre y apellido" value={c.nombre} onChange={(e) => setC({ ...c, nombre: e.target.value })} />
         </div>
         <div className="col-span-2">
           <label className="etiqueta">Correo</label>
-          <input className="campo" type="email" placeholder="mrojas@alzatec.com (opcional)" value={c.correo} onChange={(e) => setC({ ...c, correo: e.target.value })} />
+          <input className="campo" type="email" placeholder="nombre@alzatec.com (opcional)" value={c.correo} onChange={(e) => setC({ ...c, correo: e.target.value })} />
         </div>
         <div className="col-span-2 flex justify-end gap-2">
           {editando && <button type="button" className="boton" onClick={() => { setC(vacio); setEditando(false); }}>Cancelar</button>}

@@ -9,7 +9,7 @@ import FormCamion from "./FormCamion";
 import ModalCorreo from "./ModalCorreo";
 import { useCamiones } from "./datos";
 import { useSesion } from "./Sesion";
-import { ACENTO, ESTILO, FamiliaChip, VendedorChip, toneladas } from "./ui";
+import { ACENTO, ESTILO, Esqueleto, FamiliaChip, VendedorChip, toneladas } from "./ui";
 import { corto, diaSemana, hoyChile, lunesDe, rangoSemana, sumarDias } from "@/lib/fechas";
 import { HORARIOS, activo, ubicar } from "@/lib/rampa";
 import { ROLES, type Camion, type Tipo } from "@/lib/tipos";
@@ -23,7 +23,7 @@ export default function Pizarra() {
   const hoy = hoyChile();
   const [lunes, setLunes] = useState(diaSemana(hoy) === 0 ? sumarDias(hoy, 1) : lunesDe(hoy));
   const [filtro, setFiltro] = useState<Tipo | "Todos">(ROLES[rol].tipo);
-  const { camiones, cambiar, crear } = useCamiones(lunes, sumarDias(lunes, 6));
+  const { camiones, cambiar, crear, cargando } = useCamiones(lunes, sumarDias(lunes, 6));
   const [abierto, setAbierto] = useState<Camion | null>(null);
   const [form, setForm] = useState<{ titulo: string; inicial: Partial<Camion> } | null>(null);
   const [correo, setCorreo] = useState<string | null>(null);
@@ -46,7 +46,7 @@ export default function Pizarra() {
 
   return (
     <div className="space-y-4">
-      <Encabezado titulo="Pizarra" sub={<>Semana del {rangoSemana(lunes)} · {visibles.filter(activo).length} camiones · <span className="cifra">{toneladas(visibles.filter(activo).reduce((s, c) => s + (c.toneladas || 0), 0)) || "0 t"}</span></>}>
+      <Encabezado titulo="Pizarra" sub={<>Semana del {rangoSemana(lunes)} · {cargando ? "cargando…" : <>{visibles.filter(activo).length} camiones · <span className="cifra">{toneladas(visibles.filter(activo).reduce((s, c) => s + (c.toneladas || 0), 0)) || "0 t"}</span></>}</>}>
         <div className="flex items-center rounded-[11px] border border-capa/[0.07] bg-capa/[0.04] p-[3px]">
           <button className="grid h-8 w-8 place-items-center rounded-[8px] text-tinta/60 hover:bg-capa/[0.06] hover:text-tinta" onClick={() => setLunes(sumarDias(lunes, -7))} aria-label="Semana anterior"><ChevronLeft size={16} /></button>
           <button className="h-8 rounded-[8px] px-3 text-[13px] text-tinta/75 hover:bg-capa/[0.06] hover:text-tinta" onClick={() => setLunes(diaSemana(hoy) === 0 ? sumarDias(hoy, 1) : lunesDe(hoy))}>Esta semana</button>
@@ -68,7 +68,7 @@ export default function Pizarra() {
         </div>
       )}
 
-      {/* Escritorio: días por horarios, como la pizarra de Pato */}
+      {/* Escritorio: días por horarios, como la pizarra de bodega */}
       <section className="vidrio hidden overflow-x-auto p-2 lg:block">
         <div className="min-w-[1180px]">
           <div className="flex px-1 text-[11px] font-medium text-tinta/35">
@@ -89,7 +89,7 @@ export default function Pizarra() {
                 className={`relative flex rounded-[14px] ${esHoy ? "bg-gradient-to-r from-despacho/[0.09] via-despacho/[0.03] to-transparent ring-1 ring-inset ring-despacho/25" : fila % 2 ? "" : "bg-capa/[0.012]"}`}>
                 <div className="w-[128px] shrink-0 px-2 py-3">
                   <div className={`text-[13.5px] font-semibold tracking-tight first-letter:uppercase ${esHoy ? "text-despacho-tinta" : "text-tinta/90"}`}>{corto(d)}</div>
-                  <div className="text-[11.5px] text-tinta/40">{esHoy ? <span className="mr-1 rounded bg-despacho/20 px-1 py-px text-[10px] font-semibold uppercase tracking-wider text-despacho-tinta">Hoy</span> : null}{delDia.length} camiones</div>
+                  <div className="text-[11.5px] text-tinta/40">{esHoy ? <span className="mr-1 rounded bg-despacho/20 px-1 py-px text-[10px] font-semibold uppercase tracking-wider text-despacho-tinta">Hoy</span> : null}{cargando ? <Esqueleto className="mt-1 inline-block h-3 w-16 align-middle" /> : `${delDia.length} camiones`}</div>
                 </div>
                 <div className="relative flex-1" style={{ height: Math.max(carriles, 1) * FILA + 10 }}>
                   {HORARIOS.map((h, i) => (
@@ -98,6 +98,11 @@ export default function Pizarra() {
                       style={pos(i, 1, 0)} aria-label={`Agregar el ${corto(d)} a las ${h}`}>
                       {tiposEdita.length > 0 && <Plus size={13} className="mx-auto text-tinta/0 transition group-hover:text-tinta/25" />}
                     </button>
+                  ))}
+                  {cargando && [fila % 3, 3 + ((fila * 2) % 4), 10 - (fila % 2)].map((col, k) => (
+                    <div key={k} className="absolute rounded-[12px] border border-capa/[0.05] bg-capa/[0.02] p-2.5" style={{ ...pos(col, k === 1 ? 2 : 1), top: 5, height: FILA - 8 }}>
+                      <Esqueleto className="h-3 w-4/5" /><Esqueleto className="mt-2 h-2.5 w-1/2" /><Esqueleto className="mt-2.5 h-2.5 w-1/3" />
+                    </div>
                   ))}
                   {conHora.map(({ camion: c, col, ancho, carril, choque }) => (
                     <motion.button key={c.id} onClick={() => setAbierto(c)} title={`${c.cliente}${c.obra ? " · " + c.obra : ""}${c.toneladas !== null ? " · " + toneladas(c.toneladas) : ""}${incompleto(c) ? " · falta vendedor o familia" : ""}`} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
@@ -136,7 +141,7 @@ export default function Pizarra() {
                   ))}
                 </div>
                 <div className="w-[118px] shrink-0 border-l border-capa/[0.05] px-3 py-2.5 text-[11px] text-tinta/50">
-                  <div className="cifra text-[15px] font-semibold text-tinta">{toneladas(t()) || "0 t"}</div>
+                  {cargando ? <Esqueleto className="h-4 w-12" /> : <div className="cifra text-[15px] font-semibold text-tinta">{toneladas(t()) || "0 t"}</div>}
                   <div className="mt-1 flex flex-wrap gap-x-2">
                     {(["M", "E", "A"] as const).map((f) => t(f) > 0 && <span key={f}><FamiliaChip familia={f} /> {toneladas(t(f))}</span>)}
                   </div>
@@ -155,7 +160,7 @@ export default function Pizarra() {
             <div key={d} className={`vidrio p-3 ${d === hoy ? "ring-1 ring-despacho/50" : ""}`}>
               <div className="mb-2 flex items-baseline justify-between">
                 <div className="font-semibold first-letter:uppercase">{corto(d)}{d === hoy ? " · hoy" : ""}</div>
-                <div className="text-xs text-tinta/50">{lista.filter(activo).length} camiones</div>
+                <div className="text-xs text-tinta/50">{cargando ? "" : `${lista.filter(activo).length} camiones`}</div>
               </div>
               <div className="space-y-1.5">
                 {lista.map((c) => (
@@ -166,7 +171,8 @@ export default function Pizarra() {
                     <span className="text-xs text-tinta/70">{toneladas(c.toneladas)}</span>
                   </button>
                 ))}
-                {!lista.length && <div className="py-2 text-center text-xs text-tinta/40">Sin camiones</div>}
+                {cargando && !lista.length && [0, 1].map((k) => <Esqueleto key={k} className="h-12 w-full !rounded-xl" />)}
+                {!cargando && !lista.length && <div className="py-2 text-center text-xs text-tinta/40">Sin camiones</div>}
               </div>
             </div>
           );

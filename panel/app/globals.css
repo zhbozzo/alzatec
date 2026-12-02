@@ -140,6 +140,26 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: rgb(var(--capa) / .12); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-track { background: transparent; }
+/* menú desplegable de vidrio (components/Selector.tsx) */
+.menu-vidrio {
+  border-radius: 16px; border: 1px solid var(--g-borde);
+  background-color: color-mix(in srgb, var(--g-menu) 82%, transparent);
+  background-image: linear-gradient(160deg, var(--g-brillo), transparent 45%);
+  -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
+  box-shadow: inset 0 1px 0 var(--g-filo), var(--g-sombra-alta);
+  color: rgb(var(--tinta));
+}
+/* mientras carga: bloque con un brillo que pasa */
+.esqueleto {
+  position: relative; overflow: hidden; border-radius: 10px; background-color: rgb(var(--capa) / .06);
+}
+.esqueleto::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(var(--capa) / .07), transparent);
+  animation: brillo-esqueleto 1.3s ease-in-out infinite;
+}
+@keyframes brillo-esqueleto { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .esqueleto::after { animation: none; } }
 select.campo option { background: var(--g-menu); color: rgb(var(--tinta)); }
 @media (prefers-reduced-transparency: reduce) {
   :root:root:root { --g-sup: var(--g-menu); --g-sup2: var(--g-menu); --g-sup-hover: var(--g-menu); --g-sup-fuerte: var(--g-menu); --g-barra: var(--g-menu); --g-blur: none; --g-brillo: transparent;

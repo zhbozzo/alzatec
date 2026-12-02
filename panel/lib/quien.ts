@@ -16,7 +16,7 @@ export const quien = cache(async (): Promise<Quien> => {
   const elegido = c.get("rol")?.value as Rol | undefined;
   if (!secreto) {
     const rol = elegido && ROLES[elegido] ? elegido : "bodega";
-    return { nombre: ROLES[rol].quien, rol, correo: "", admin: true, superadmin: true, fuera: false };
+    return { nombre: "Demo", rol, correo: "", admin: true, superadmin: true, fuera: false };
   }
   const s = await leer(c.get(COOKIE)?.value, secreto);
   const u = s ? await leerUsuario(s.correo) : null;

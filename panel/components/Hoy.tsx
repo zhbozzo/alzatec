@@ -8,7 +8,7 @@ import FormCamion from "./FormCamion";
 import ModalCorreo from "./ModalCorreo";
 import { useCamiones } from "./datos";
 import { useSesion } from "./Sesion";
-import { ACENTO, ESTILO, EstadoChip, FamiliaChip, TipoChip, Vacio, VendedorChip, toneladas } from "./ui";
+import { ACENTO, ESTILO, EstadoChip, FamiliaChip, TipoChip, Vacio, VendedorChip, toneladas, Esqueleto, TarjetasCargando } from "./ui";
 import { hoyChile, largo } from "@/lib/fechas";
 import { activo } from "@/lib/rampa";
 import { ROLES, type Camion } from "@/lib/tipos";
@@ -17,7 +17,7 @@ import { ROLES, type Camion } from "@/lib/tipos";
 export default function Hoy() {
   const { rol, puedeEditar } = useSesion();
   const hoy = hoyChile();
-  const { camiones, cambiar, crear } = useCamiones(hoy, hoy);
+  const { camiones, cambiar, crear, cargando } = useCamiones(hoy, hoy);
   const [abierto, setAbierto] = useState<Camion | null>(null);
   const [editar, setEditar] = useState<Camion | null>(null);
   const [correo, setCorreo] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export default function Hoy() {
   const ton = vigentes.reduce((s, c) => s + (c.toneladas || 0), 0);
 
   async function marcar(c: Camion, estado: "Llegó" | "No llegó") {
-    if (estado === "No llegó" && !confirm(`Se avisará a pendientes para reagendar, con copia a ${c.tipo === "Despacho" ? "Andrea" : "Javier"}. ¿Marcar que ${c.cliente} no llegó?`)) return;
+    if (estado === "No llegó" && !confirm(`Se avisará a pendientes para reagendar, con copia a quien agenda ${c.tipo === "Despacho" ? "los despachos" : "las devoluciones"}. ¿Marcar que ${c.cliente} no llegó?`)) return;
     await cambiar(c.id, { estado: c.estado === estado ? "Agendado" : estado });
   }
 
@@ -39,10 +39,10 @@ export default function Hoy() {
       <Encabezado titulo="Hoy" sub={<span className="inline-block first-letter:uppercase">{largo(hoy)}</span>} />
       <section className="vidrio p-4">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Cifra titulo="Camiones" valor={vigentes.length} />
-          <Cifra titulo="Llegaron" valor={llegaron} color="text-ok" />
-          <Cifra titulo="No llegaron" valor={no} color="text-malo" />
-          <Cifra titulo="Toneladas" valor={toneladas(ton) || "0 t"} />
+          <Cifra titulo="Camiones" valor={vigentes.length} cargando={cargando} />
+          <Cifra titulo="Llegaron" valor={llegaron} color="text-ok" cargando={cargando} />
+          <Cifra titulo="No llegaron" valor={no} color="text-malo" cargando={cargando} />
+          <Cifra titulo="Toneladas" valor={toneladas(ton) || "0 t"} cargando={cargando} />
         </div>
         {vigentes.length > 0 && (
           <div className="mt-4">
@@ -55,7 +55,7 @@ export default function Hoy() {
         )}
       </section>
 
-      {!lista.length && <Vacio>No hay camiones para hoy.</Vacio>}
+      {cargando ? <TarjetasCargando n={4} /> : !lista.length && <Vacio>No hay camiones para hoy.</Vacio>}
       <div className="grid gap-2.5 xl:grid-cols-2">
         <AnimatePresence initial={false}>
           {lista.map((c, i) => {
@@ -100,11 +100,11 @@ export default function Hoy() {
   );
 }
 
-function Cifra({ titulo, valor, color = "" }: { titulo: string; valor: number | string; color?: string }) {
+function Cifra({ titulo, valor, color = "", cargando }: { titulo: string; valor: number | string; color?: string; cargando?: boolean }) {
   return (
     <div className="rounded-[12px] border border-capa/[0.06] bg-capa/[0.025] px-3.5 py-2.5">
       <div className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-tinta/40">{titulo}</div>
-      <div className={`cifra mt-0.5 text-[26px] font-semibold ${color}`}>{valor}</div>
+      {cargando ? <Esqueleto className="mt-2 h-[26px] w-14" /> : <div className={`cifra mt-0.5 text-[26px] font-semibold ${color}`}>{valor}</div>}
     </div>
   );
 }

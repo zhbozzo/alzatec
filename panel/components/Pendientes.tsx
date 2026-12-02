@@ -8,7 +8,7 @@ import Segmento, { TIPOS_OPCIONES } from "./Segmento";
 import ModalCorreo from "./ModalCorreo";
 import { useCamiones, usePendientes } from "./datos";
 import { useSesion } from "./Sesion";
-import { Modal, TipoChip, Vacio } from "./ui";
+import { Modal, TarjetasCargando, TipoChip, Vacio } from "./ui";
 import { hoyChile, sumarDias } from "@/lib/fechas";
 import { FALTA, ROLES, type Camion, type Pendiente, type Tipo } from "@/lib/tipos";
 import { agrupar, type Grupo } from "@/lib/grupos";
@@ -18,7 +18,7 @@ const MOTIVOS = ["Se confirmó por teléfono o WhatsApp", "Ya estaba en la agend
 /** Lo que el cliente pidió y todavía nadie confirmó. Se cierra al agendarlo o a mano. */
 export default function Pendientes() {
   const { rol } = useSesion();
-  const { pendientes, cambiar } = usePendientes();
+  const { pendientes, cambiar, cargando } = usePendientes();
   const hoy = hoyChile();
   const { camiones, crear } = useCamiones(sumarDias(hoy, -7), sumarDias(hoy, 60));
   const [ver, setVer] = useState<"abierto" | "cerrado">("abierto");
@@ -44,7 +44,8 @@ export default function Pendientes() {
         <Segmento opciones={[{ valor: "abierto" as const, nombre: "Abiertos" }, { valor: "cerrado" as const, nombre: "Cerrados" }]} valor={ver} cambiar={setVer} />
       </Encabezado>
 
-      {!grupos.length && <Vacio>{ver === "abierto" ? "No hay pendientes abiertos." : "No hay pendientes cerrados."}</Vacio>}
+      {cargando && !grupos.length && <TarjetasCargando n={6} alto="h-[170px]" />}
+      {!cargando && !grupos.length && <Vacio>{ver === "abierto" ? "No hay pendientes abiertos." : "No hay pendientes cerrados."}</Vacio>}
       <Lista grupos={recientes} edita={edita} setAgendar={setAgendar} setCerrar={setCerrar} setCorreo={setCorreo} reabrir={(g) => g.todos.forEach((p) => cambiar(p.id, { estado: "abierto", cierre: "" }))} />
       {viejos.length > 0 && (
         <>

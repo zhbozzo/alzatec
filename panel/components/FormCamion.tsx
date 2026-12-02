@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { useVendedores } from "./datos";
 import { Modal } from "./ui";
+import Selector from "./Selector";
 import { HORARIOS, activo, anchoDe, columnaDe } from "@/lib/rampa";
 import { FAMILIAS, type Camion, type Tipo } from "@/lib/tipos";
 
@@ -51,11 +52,9 @@ export default function FormCamion({ abierto, cerrar, inicial, titulo, tiposPerm
         <div><label className="etiqueta">Fecha</label><input required type="date" className="campo" value={c.fecha || ""} onChange={(e) => pon("fecha", e.target.value)} /></div>
         <div>
           <label className="etiqueta">Hora</label>
-          <select className="campo" value={c.hora || ""} onChange={(e) => pon("hora", e.target.value)}>
-            <option value="">Sin hora</option>
-            {HORARIOS.map((h) => <option key={h} value={h}>{h}</option>)}
-            {c.hora && !HORARIOS.includes(c.hora) && <option value={c.hora}>{c.hora}</option>}
-          </select>
+          <Selector etiqueta="Hora" valor={c.hora || ""} cambiar={(v) => pon("hora", v)}
+            opciones={[{ valor: "", nombre: "Sin hora" }, ...HORARIOS.map((h) => ({ valor: h, nombre: h })),
+              ...(c.hora && !HORARIOS.includes(c.hora) ? [{ valor: c.hora, nombre: c.hora }] : [])]} />
         </div>
         <div className="col-span-2"><label className="etiqueta">Cliente</label><input required className="campo" placeholder="EBCO, INARCO…" value={c.cliente || ""} onChange={(e) => pon("cliente", e.target.value)} /></div>
         <div className="col-span-2"><label className="etiqueta">Obra</label><input className="campo" value={c.obra || ""} onChange={(e) => pon("obra", e.target.value)} /></div>
@@ -63,25 +62,20 @@ export default function FormCamion({ abierto, cerrar, inicial, titulo, tiposPerm
         <div><label className="etiqueta">OC / EEPP</label><input className="campo" placeholder="OC 1234, EEPP, saldo" value={c.oc || ""} onChange={(e) => pon("oc", e.target.value)} /></div>
         <div>
           <label className="etiqueta">Vendedor</label>
-          <select className="campo" value={c.vendedor || ""} onChange={(e) => pon("vendedor", e.target.value)}>
-            <option value="">—</option>
-            {Object.entries(VENDEDORES).map(([k, v]) => <option key={k} value={k}>{k} · {v}</option>)}
-            {c.vendedor && !VENDEDORES[c.vendedor] && <option value={c.vendedor}>{c.vendedor}</option>}
-          </select>
+          <Selector etiqueta="Vendedor" valor={c.vendedor || ""} cambiar={(v) => pon("vendedor", v)} anchoMenu={240}
+            opciones={[{ valor: "", nombre: "Sin vendedor" }, ...Object.entries(VENDEDORES).map(([k, v]) => ({ valor: k, nombre: v && v !== k ? `${k} · ${v}` : k })),
+              ...(c.vendedor && !(c.vendedor in VENDEDORES) ? [{ valor: c.vendedor, nombre: c.vendedor }] : [])]} />
         </div>
         <div>
           <label className="etiqueta">Familia</label>
-          <select className="campo" value={c.familia || ""} onChange={(e) => pon("familia", e.target.value)}>
-            <option value="">—</option>
-            {Object.entries(FAMILIAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
+          <Selector etiqueta="Familia" valor={c.familia || ""} cambiar={(v) => pon("familia", v)}
+            opciones={[{ valor: "", nombre: "Sin familia" }, ...Object.entries(FAMILIAS).map(([k, v]) => ({ valor: k, nombre: v }))]} />
         </div>
         <div><label className="etiqueta">Toneladas</label><input type="number" step="0.1" min="0" className="campo" value={c.toneladas ?? ""} onChange={(e) => pon("toneladas", e.target.value === "" ? null : Number(e.target.value))} /></div>
         <div>
           <label className="etiqueta">Tiempo de rampa</label>
-          <select className="campo" value={c.bloques || 1} onChange={(e) => pon("bloques", Number(e.target.value))}>
-            {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n * 30} min</option>)}
-          </select>
+          <Selector etiqueta="Tiempo de rampa" valor={c.bloques || 1} cambiar={(v) => pon("bloques", v)}
+            opciones={[1, 2, 3, 4].map((n) => ({ valor: n, nombre: n === 1 ? "30 min" : `${n * 30} min (${n / 2} h)`.replace(".5 h", " h y media").replace("(1 h y media)", "(1 h y media)") }))} />
         </div>
         <div className="col-span-2"><label className="etiqueta">Camión</label><input className="campo" placeholder="camión 5 t, rampla, 3/4…" value={c.camion || ""} onChange={(e) => pon("camion", e.target.value)} /></div>
         <div className="col-span-2"><label className="etiqueta">Nota</label><input className="campo" value={c.nota || ""} onChange={(e) => pon("nota", e.target.value)} /></div>

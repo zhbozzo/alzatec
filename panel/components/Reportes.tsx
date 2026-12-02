@@ -7,7 +7,7 @@ import Segmento, { TIPOS_OPCIONES } from "./Segmento";
 import { useCamiones, useVendedores } from "./datos";
 import { useSesion } from "./Sesion";
 import { AreaDiaria, BarrasSemana, Chispa, Contador, Dona, FAMILIA_COLOR, FAMILIA_NOMBRE, Ranking } from "./graficos";
-import { toneladas } from "./ui";
+import { toneladas, Esqueleto } from "./ui";
 import { corto, diaSemana, finDeMes, hoyChile, largo, lunesDe, nombreMes, sumarDias, sumarMeses } from "@/lib/fechas";
 import { activo } from "@/lib/rampa";
 import { type Camion, type Tipo } from "@/lib/tipos";
@@ -65,7 +65,7 @@ export default function Reportes() {
 
   return (
     <div className="space-y-4">
-      <Encabezado titulo="Reportes" sub="Lo que Pato lleva a la reunión comercial, calculado solo.">
+      <Encabezado titulo="Reportes" sub="Camiones, toneladas, no asiste y sin hora por vendedor, del mes.">
         <div className="flex items-center rounded-[11px] border border-capa/[0.07] bg-capa/[0.04] p-[3px]">
           <button className="grid h-8 w-8 place-items-center rounded-[8px] text-tinta/60 hover:bg-capa/[0.06] hover:text-tinta" onClick={() => setMes(sumarMeses(mes, -1))} aria-label="Mes anterior"><ChevronLeft size={16} /></button>
           <span className="w-36 text-center text-[13px] font-medium first-letter:uppercase">{nombreMes(mes)}</span>
@@ -75,10 +75,10 @@ export default function Reportes() {
       </Encabezado>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Cifra i={0} titulo="Camiones" valor={m.camiones} delta={pct(m.camiones - p.camiones, p.camiones)} unidadDelta="%" serie={porDia.map((cs) => cs.length)} detalle={`vs ${nombreMes(anterior).split(" ")[0]}`} />
-        <Cifra i={1} titulo="Toneladas" valor={m.ton} decimales={1} sufijo=" t" delta={pct(m.ton - p.ton, p.ton)} unidadDelta="%" serie={porDia.map(suma)} detalle={`vs ${nombreMes(anterior).split(" ")[0]}`} />
-        <Cifra i={2} titulo="No asistieron" valor={m.noAsiste} sufijo="%" delta={m.noAsiste - p.noAsiste} unidadDelta=" pts" serie={porDia.map((cs) => cs.filter((c) => c.estado === "No llegó").length)} detalle={`${m.nNoAsiste} de ${m.pasados} con fecha pasada`} />
-        <Cifra i={3} titulo="Sin hora" valor={m.sinHora} sufijo="%" delta={m.sinHora - p.sinHora} unidadDelta=" pts" serie={porDia.map((cs) => cs.filter((c) => !c.hora).length)} detalle={`${m.nSinHora} camiones sin hora fija`} />
+        <Cifra cargando={cargando} i={0} titulo="Camiones" valor={m.camiones} delta={pct(m.camiones - p.camiones, p.camiones)} unidadDelta="%" serie={porDia.map((cs) => cs.length)} detalle={`vs ${nombreMes(anterior).split(" ")[0]}`} />
+        <Cifra cargando={cargando} i={1} titulo="Toneladas" valor={m.ton} decimales={1} sufijo=" t" delta={pct(m.ton - p.ton, p.ton)} unidadDelta="%" serie={porDia.map(suma)} detalle={`vs ${nombreMes(anterior).split(" ")[0]}`} />
+        <Cifra cargando={cargando} i={2} titulo="No asistieron" valor={m.noAsiste} sufijo="%" delta={m.noAsiste - p.noAsiste} unidadDelta=" pts" serie={porDia.map((cs) => cs.filter((c) => c.estado === "No llegó").length)} detalle={`${m.nNoAsiste} de ${m.pasados} con fecha pasada`} />
+        <Cifra cargando={cargando} i={3} titulo="Sin hora" valor={m.sinHora} sufijo="%" delta={m.sinHora - p.sinHora} unidadDelta=" pts" serie={porDia.map((cs) => cs.filter((c) => !c.hora).length)} detalle={`${m.nSinHora} camiones sin hora fija`} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -86,7 +86,7 @@ export default function Reportes() {
           {cargando ? <Cargando /> : <AreaDiaria puntos={dias.map((d, i) => ({ etiqueta: largo(d), corto: corto(d).split(" ").slice(1).join(" "), valor: suma(porDia[i]), camiones: porDia[i].length }))} />}
         </Tarjeta>
         <Tarjeta titulo="Por familia" sub="Toneladas del mes">
-          <Dona partes={familias.filter((f) => f.valor > 0)} total={m.ton} />
+          {cargando ? <Cargando /> : <Dona partes={familias.filter((f) => f.valor > 0)} total={m.ton} />}
         </Tarjeta>
       </div>
 
@@ -95,14 +95,14 @@ export default function Reportes() {
           <div className="mb-2 flex flex-wrap gap-3 text-[11.5px] text-tinta/55">
             {familias.map((f) => <span key={f.clave} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-[2px]" style={{ background: f.color }} />{f.nombre}</span>)}
           </div>
-          <BarrasSemana semanas={semanas.map((s, i) => ({ nombre: `Sem ${i + 1}`, detalle: `desde el ${corto(s.lunes)}`, partes: ["M", "E", "A", ""].map((f) => ({ clave: f, valor: suma(s.cs.filter((c) => (c.familia || "") === f)) })) }))} />
+          {cargando ? <Cargando /> : <BarrasSemana semanas={semanas.map((s, i) => ({ nombre: `Sem ${i + 1}`, detalle: `desde el ${corto(s.lunes)}`, partes: ["M", "E", "A", ""].map((f) => ({ clave: f, valor: suma(s.cs.filter((c) => (c.familia || "") === f)) })) }))} />}
         </Tarjeta>
         <Tarjeta titulo="No asiste por vendedor" sub="Porcentaje de sus camiones con fecha pasada que no llegaron">
-          <Ranking filas={vendedores.filter(([v]) => v !== "—").map(([v, cs]) => {
+          {cargando ? <Cargando /> : <Ranking filas={vendedores.filter(([v]) => v !== "—").map(([v, cs]) => {
             const pas = cs.filter((c) => c.fecha < hoy);
             const n = pas.filter((c) => c.estado === "No llegó").length;
             return { nombre: v, detalle: `${VENDEDORES[v] && VENDEDORES[v] !== v ? VENDEDORES[v] + " · " : ""}${n} de ${pas.length}`, valor: pct(n, pas.length), texto: "" };
-          }).sort((a, b) => b.valor - a.valor)} formato={(v) => `${Math.round(v)}%`} />
+          }).sort((a, b) => b.valor - a.valor)} formato={(v) => `${Math.round(v)}%`} />}
         </Tarjeta>
       </div>
 
@@ -124,8 +124,8 @@ export default function Reportes() {
   );
 }
 
-function Cifra({ i, titulo, valor, decimales = 0, sufijo = "", delta, unidadDelta, serie, detalle }: {
-  i: number; titulo: string; valor: number; decimales?: number; sufijo?: string; delta: number; unidadDelta: string; serie: number[]; detalle: string;
+function Cifra({ i, titulo, valor, decimales = 0, sufijo = "", delta, unidadDelta, serie, detalle, cargando }: {
+  cargando?: boolean; i: number; titulo: string; valor: number; decimales?: number; sufijo?: string; delta: number; unidadDelta: string; serie: number[]; detalle: string;
 }) {
   const sube = delta >= 0;
   return (
@@ -133,18 +133,18 @@ function Cifra({ i, titulo, valor, decimales = 0, sufijo = "", delta, unidadDelt
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-tinta/40">{titulo}</div>
-          <div className="cifra mt-1.5 text-[30px] font-semibold leading-none"><Contador valor={valor} decimales={decimales} sufijo={sufijo} /></div>
+          {cargando ? <Esqueleto className="mt-2 h-[30px] w-20" /> : <div className="cifra mt-1.5 text-[30px] font-semibold leading-none"><Contador valor={valor} decimales={decimales} sufijo={sufijo} /></div>}
         </div>
-        <Chispa valores={serie} />
+        {!cargando && <Chispa valores={serie} />}
       </div>
       <div className="mt-3 flex items-center gap-1.5 text-[11.5px] text-tinta/45">
-        {Number.isFinite(delta) && delta !== 0 && (
+        {cargando ? <Esqueleto className="h-3 w-32" /> : Number.isFinite(delta) && delta !== 0 && (
           <span className="inline-flex items-center gap-0.5 rounded-md bg-capa/[0.06] px-1.5 py-0.5 font-medium text-tinta/75">
             {sube ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
             <span className="cifra">{Math.abs(delta).toLocaleString("es-CL", { maximumFractionDigits: unidadDelta === "%" ? 0 : 1 })}{unidadDelta}</span>
           </span>
         )}
-        <span className="truncate">{detalle}</span>
+        {!cargando && <span className="truncate">{detalle}</span>}
       </div>
     </motion.div>
   );
@@ -179,4 +179,4 @@ function Tabla({ cabeza, filas }: { cabeza: string[]; filas: (string | number)[]
   );
 }
 
-const Cargando = () => <div className="h-[260px] animate-pulse rounded-xl bg-capa/[0.03]" />;
+const Cargando = () => <Esqueleto className="h-[240px] w-full !rounded-xl" />;

@@ -32,7 +32,7 @@ export default function Cajon({ camion, cerrar, cambiar, editar, verCorreo }: Pr
 
   async function marcar(estado: Estado) {
     if (!camion) return;
-    if (estado === "No llegó" && !confirm(`Se avisará a pendientes para reagendar, con copia a ${camion.tipo === "Despacho" ? "Andrea" : "Javier"}. ¿Marcar que no llegó?`)) return;
+    if (estado === "No llegó" && !confirm(`Se avisará a pendientes para reagendar, con copia a quien agenda ${camion.tipo === "Despacho" ? "los despachos" : "las devoluciones"}. ¿Marcar que no llegó?`)) return;
     await cambiar(camion.id, { estado, ...(nota !== camion.nota ? { nota } : {}) });
   }
 

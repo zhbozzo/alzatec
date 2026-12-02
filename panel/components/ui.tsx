@@ -70,3 +70,21 @@ export function Modal({ abierto, cerrar, titulo, children, ancho = "max-w-xl" }:
 export function Vacio({ children }: { children: React.ReactNode }) {
   return <div className="vidrio p-12 text-center text-[13px] text-tinta/45">{children}</div>;
 }
+
+/** Mientras carga: bloques grises con un brillo que pasa (en vez de "no hay nada"). */
+export function Esqueleto({ className = "" }: { className?: string }) {
+  return <span aria-hidden className={`esqueleto block ${className}`} />;
+}
+export function TarjetasCargando({ n = 4, alto = "h-[92px]", columnas = "xl:grid-cols-2" }: { n?: number; alto?: string; columnas?: string }) {
+  return (
+    <div className={`grid gap-2.5 ${columnas}`} role="status" aria-label="Cargando">
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} className={`vidrio flex flex-col justify-center gap-2.5 p-4 ${alto}`} style={{ opacity: 1 - i * 0.12 }}>
+          <Esqueleto className="h-3 w-24" />
+          <Esqueleto className="h-4 w-2/3" />
+          <Esqueleto className="h-3 w-1/2" />
+        </div>
+      ))}
+    </div>
+  );
+}
