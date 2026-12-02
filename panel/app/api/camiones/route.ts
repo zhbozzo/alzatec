@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { crearCamion, listarCamiones, listarComerciales } from "@/lib/repo";
 import { quien } from "@/lib/quien";
-import { anotaComoComercial, tiposQueAgrega } from "@/lib/permisos";
+import { anotaComoComercial, puede, tiposQueAgrega } from "@/lib/permisos";
 import type { Camion } from "@/lib/tipos";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +25,9 @@ export async function POST(req: Request) {
   if (!nuevo.fecha || !nuevo.cliente) return NextResponse.json({ error: "Falta la fecha o el cliente" }, { status: 400 });
   if (anotaComoComercial(yo.acceso, tipo)) {
     const suyo = (await listarComerciales()).find((c) => c.correo && c.correo === yo.correo)?.codigo;
-    return NextResponse.json(await crearCamion({ ...nuevo, estado: "Agendado", vendedor: nuevo.vendedor || suyo || "" }, yo.nombre, { origen: "comercial", creadoPor: yo.correo }));
+    const { validado: _v, ...datos } = nuevo; // eslint-disable-line @typescript-eslint/no-unused-vars
+    return NextResponse.json(await crearCamion({ ...datos, estado: "Agendado", vendedor: nuevo.vendedor || suyo || "" }, yo.nombre,
+      { origen: "comercial", creadoPor: yo.correo, validado: puede(yo.acceso, "sinValidar") }));
   }
   return NextResponse.json(await crearCamion(nuevo, yo.nombre, { creadoPor: yo.correo }));
 }

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Clock3, Mail, Pencil, Undo2, X, XCircle, AlertTriangle, Ban, Send } from "lucide-react";
 import ConfirmarCliente from "./ConfirmarCliente";
-import { ComercialChip, EstadoChip, FamiliaChip, TipoChip, VendedorChip, deComercial, toneladas } from "./ui";
+import { ComercialChip, EstadoChip, FamiliaChip, TipoChip, VendedorChip, deComercial, porValidar, toneladas } from "./ui";
 import { useSesion } from "./Sesion";
 import { corto } from "@/lib/fechas";
 import { FAMILIAS, type Camion, type Estado } from "@/lib/tipos";
@@ -70,9 +70,13 @@ export default function Cajon({ camion, cerrar, cambiar, editar, verCorreo }: Pr
             </div>
 
             {deComercial(camion) && (
-              <p className="mb-4 rounded-xl border border-violet-400/40 bg-violet-400/[0.1] p-3 text-[13px] leading-relaxed text-tinta/75">
-                Lo anotó un comercial{camion.historial[0]?.quien ? ` (${camion.historial[0].quien})` : ""}. Todavía no lo confirma quien agenda ni llegó un correo del cliente.
-              </p>
+              <div className="mb-4 rounded-xl border border-violet-400/40 bg-violet-400/[0.1] p-3 text-[13px] leading-relaxed text-tinta/75">
+                Lo anotó un comercial{camion.historial[0]?.quien ? ` (${camion.historial[0].quien})` : ""}.{" "}
+                {porValidar(camion) ? "Falta que lo valide quien agenda." : "Ya está validado."}
+                {agenda && porValidar(camion) && !["Anulado", "Reagendado"].includes(camion.estado) && (
+                  <button className="boton-primario mt-2.5 w-full" onClick={() => cambiar(camion.id, { validado: true })}><Check size={15} />Validar: queda agendado</button>
+                )}
+              </div>
             )}
             {camion.resumen && <p className="mb-4 rounded-xl border border-capa/10 bg-capa/[0.04] p-3 text-[13px] leading-relaxed text-tinta/75">{camion.resumen}</p>}
 

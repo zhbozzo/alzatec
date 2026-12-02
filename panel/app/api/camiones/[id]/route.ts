@@ -18,7 +18,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     && (!cambios.estado || ["Llegó", "No llegó", "Agendado"].includes(cambios.estado));
   // el comercial puede cambiar o anular lo que él mismo anotó, mientras nadie lo haya confirmado
   const suyo = actual.origen === "comercial" && !!actual.creadoPor && actual.creadoPor === yo.correo && puede(yo.acceso, "comercial")
-    && (!cambios.estado || ["Agendado", "Anulado"].includes(cambios.estado));
+    && (!cambios.estado || ["Agendado", "Anulado"].includes(cambios.estado)) && !("validado" in cambios); // no se valida a sí mismo
   if (!agenda && !suyo && !(soloMarca && puede(yo.acceso, "marcar")))
     return NextResponse.json({ error: "No tienes permiso para cambiar este camión" }, { status: 403 });
   return NextResponse.json(await actualizarCamion(id, cambios, yo.nombre));

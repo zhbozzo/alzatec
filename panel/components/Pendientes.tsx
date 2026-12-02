@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarPlus, CheckCheck, ChevronDown, Mail, Send } from "lucide-react";
+import { CalendarPlus, CheckCheck, ChevronDown, Mail } from "lucide-react";
 import Encabezado from "./Encabezado";
 import FormCamion from "./FormCamion";
 import Segmento, { TIPOS_OPCIONES } from "./Segmento";
@@ -27,17 +27,15 @@ export default function Pendientes() {
   const [agendar, setAgendar] = useState<Grupo | null>(null);
   const [cerrar, setCerrar] = useState<Grupo | null>(null);
   const [verViejos, setVerViejos] = useState(false);
+  const [verMuyViejos, setVerMuyViejos] = useState(false);
   const [confirmar, setConfirmar] = useState<{ camion: ParaConfirmar; uid: string } | null>(null);
-  const confirmarPendiente = (g: Grupo) => {
-    const p = g.ultimo;
-    setConfirmar({ uid: p.uid, camion: { tipo: p.tipo, cliente: p.cliente, obra: p.obra, cotizacion: p.cotizacion, fecha: fechaDe(p.fechaPropuesta), hora: horaDe(p.fechaPropuesta), uid: p.uid } });
-  };
   const [correo, setCorreo] = useState<string | null>(null);
 
   const grupos = useMemo(() => agrupar(pendientes.filter((p) => p.estado === ver && (tipo === "Todos" || p.tipo === tipo))), [pendientes, ver, tipo]);
-  const limite = sumarDias(hoy, -14);
-  const recientes = grupos.filter((g) => g.ultimo.fecha.slice(0, 10) >= limite);
-  const viejos = grupos.filter((g) => g.ultimo.fecha.slice(0, 10) < limite);
+  const dosSemanas = sumarDias(hoy, -14), unMes = sumarDias(hoy, -30);
+  const recientes = grupos.filter((g) => g.ultimo.fecha.slice(0, 10) >= dosSemanas);
+  const viejos = grupos.filter((g) => g.ultimo.fecha.slice(0, 10) < dosSemanas && g.ultimo.fecha.slice(0, 10) >= unMes);
+  const muyViejos = grupos.filter((g) => g.ultimo.fecha.slice(0, 10) < unMes);
   const abiertos = agrupar(pendientes.filter((p) => p.estado === "abierto" && (tipo === "Todos" || p.tipo === tipo))).length;
   // agendar o cerrar un pedido cierra todos sus correos
   const cerrarGrupo = async (g: Grupo, cierre: string) => { for (const p of g.todos) await cambiar(p.id, { estado: "cerrado", cierre }); };
@@ -51,14 +49,23 @@ export default function Pendientes() {
 
       {cargando && !grupos.length && <TarjetasCargando n={6} alto="h-[170px]" />}
       {!cargando && !grupos.length && <Vacio>{ver === "abierto" ? "No hay pendientes abiertos." : "No hay pendientes cerrados."}</Vacio>}
-      <Lista grupos={recientes} edita={puedeEditar} setAgendar={setAgendar} setCerrar={setCerrar} setCorreo={setCorreo} confirmar={confirmarPendiente} reabrir={(g) => g.todos.forEach((p) => cambiar(p.id, { estado: "abierto", cierre: "" }))} />
+      <Lista grupos={recientes} edita={puedeEditar} setAgendar={setAgendar} setCerrar={setCerrar} setCorreo={setCorreo} reabrir={(g) => g.todos.forEach((p) => cambiar(p.id, { estado: "abierto", cierre: "" }))} />
       {viejos.length > 0 && (
         <>
           <button className="boton w-full justify-center" onClick={() => setVerViejos(!verViejos)}>
             <ChevronDown size={15} className={`transition-transform ${verViejos ? "rotate-180" : ""}`} />
             {verViejos ? "Ocultar" : "Ver"} {viejos.length} {viejos.length === 1 ? "pedido" : "pedidos"} de hace más de 2 semanas
           </button>
-          {verViejos && <Lista grupos={viejos} edita={puedeEditar} setAgendar={setAgendar} setCerrar={setCerrar} setCorreo={setCorreo} confirmar={confirmarPendiente} reabrir={(g) => g.todos.forEach((p) => cambiar(p.id, { estado: "abierto", cierre: "" }))} />}
+          {verViejos && <Lista grupos={viejos} edita={puedeEditar} setAgendar={setAgendar} setCerrar={setCerrar} setCorreo={setCorreo} reabrir={(g) => g.todos.forEach((p) => cambiar(p.id, { estado: "abierto", cierre: "" }))} />}
+        </>
+      )}
+      {muyViejos.length > 0 && (
+        <>
+          <button className="boton w-full justify-center" onClick={() => setVerMuyViejos(!verMuyViejos)}>
+            <ChevronDown size={15} className={`transition-transform ${verMuyViejos ? "rotate-180" : ""}`} />
+            {verMuyViejos ? "Ocultar" : "Ver"} {muyViejos.length} {muyViejos.length === 1 ? "pedido" : "pedidos"} sin resolver hace más de un mes
+          </button>
+          {verMuyViejos && <Lista grupos={muyViejos} edita={puedeEditar} setAgendar={setAgendar} setCerrar={setCerrar} setCorreo={setCorreo} reabrir={(g) => g.todos.forEach((p) => cambiar(p.id, { estado: "abierto", cierre: "" }))} />}
         </>
       )}
 
@@ -83,19 +90,19 @@ export default function Pendientes() {
   );
 }
 
-type PropsLista = { grupos: Grupo[]; edita: (t: Tipo) => boolean; confirmar: (g: Grupo) => void; setAgendar: (g: Grupo) => void; setCerrar: (g: Grupo) => void; setCorreo: (uid: string) => void; reabrir: (g: Grupo) => void };
+type PropsLista = { grupos: Grupo[]; edita: (t: Tipo) => boolean; setAgendar: (g: Grupo) => void; setCerrar: (g: Grupo) => void; setCorreo: (uid: string) => void; reabrir: (g: Grupo) => void };
 
-function Lista({ grupos, edita, setAgendar, setCerrar, setCorreo, confirmar, reabrir }: PropsLista) {
+function Lista({ grupos, edita, setAgendar, setCerrar, setCorreo, reabrir }: PropsLista) {
   return (
     <div className="grid gap-2.5 xl:grid-cols-2">
       <AnimatePresence initial={false}>
-        {grupos.slice(0, 150).map((g) => <Tarjeta key={g.clave} g={g} edita={edita} setAgendar={setAgendar} setCerrar={setCerrar} setCorreo={setCorreo} confirmar={confirmar} reabrir={reabrir} />)}
+        {grupos.slice(0, 150).map((g) => <Tarjeta key={g.clave} g={g} edita={edita} setAgendar={setAgendar} setCerrar={setCerrar} setCorreo={setCorreo} reabrir={reabrir} />)}
       </AnimatePresence>
     </div>
   );
 }
 
-function Tarjeta({ g, edita, setAgendar, setCerrar, setCorreo, confirmar, reabrir }: Omit<PropsLista, "grupos"> & { g: Grupo }) {
+function Tarjeta({ g, edita, setAgendar, setCerrar, setCorreo, reabrir }: Omit<PropsLista, "grupos"> & { g: Grupo }) {
   const [abierto, setAbierto] = useState(false);
   const p = g.ultimo;
   const puede = edita(p.tipo);
@@ -133,8 +140,7 @@ function Tarjeta({ g, edita, setAgendar, setCerrar, setCorreo, confirmar, reabri
         </div>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
-        {puede && p.estado === "abierto" && <button className="boton-primario" onClick={() => setAgendar(g)}><CalendarPlus size={15} />Agendar</button>}
-        {puede && p.estado === "abierto" && <button className="boton" onClick={() => confirmar(g)}><Send size={15} />Enviar confirmación</button>}
+        {puede && p.estado === "abierto" && <button className="boton-primario" onClick={() => setAgendar(g)}><CalendarPlus size={15} />Agendar y confirmar</button>}
         {puede && p.estado === "abierto" && <button className="boton" onClick={() => setCerrar(g)}><CheckCheck size={15} />Cerrar</button>}
         {puede && p.estado === "cerrado" && <button className="boton" onClick={() => reabrir(g)}>Reabrir</button>}
         {p.uid && <button className="boton" onClick={() => setCorreo(p.uid)}><Mail size={15} />Ver correo</button>}

@@ -8,7 +8,7 @@ import FormCamion from "./FormCamion";
 import ModalCorreo from "./ModalCorreo";
 import { useCamiones } from "./datos";
 import { useSesion } from "./Sesion";
-import { ACENTO, ESTILO, EstadoChip, FamiliaChip, TipoChip, Vacio, VendedorChip, toneladas, Esqueleto, TarjetasCargando, deComercial, ESTILO_COMERCIAL, ComercialChip } from "./ui";
+import { ACENTO, ESTILO, EstadoChip, FamiliaChip, TipoChip, Vacio, VendedorChip, toneladas, Esqueleto, TarjetasCargando, deComercial, porValidar, ESTILO_COMERCIAL, ComercialChip } from "./ui";
 import { hoyChile, largo } from "@/lib/fechas";
 import { activo } from "@/lib/rampa";
 import type { Camion } from "@/lib/tipos";
@@ -63,7 +63,7 @@ export default function Hoy() {
             const edita = (puede("marcar") || puedeEditar(c.tipo)) && activo(c);
             return (
               <motion.div layout key={c.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
-                className={`relative overflow-hidden rounded-[18px] border shadow-[inset_0_1px_0_var(--g-filo),var(--g-sombra)] transition-colors ${ESTILO[c.estado].tarjeta} ${deComercial(c) && c.estado === "Agendado" ? ESTILO_COMERCIAL : ""}`}>
+                className={`relative overflow-hidden rounded-[18px] border shadow-[inset_0_1px_0_var(--g-filo),var(--g-sombra)] transition-colors ${ESTILO[c.estado].tarjeta} ${porValidar(c) && c.estado === "Agendado" ? ESTILO_COMERCIAL : ""}`}>
                 <span className={`absolute bottom-3 left-0 top-3 w-[3px] rounded-full ${ACENTO[c.tipo]}`} />
                 <div className="flex items-center gap-3 p-3 pl-4">
                   <button onClick={() => setAbierto(c)} className="min-w-0 flex-1 text-left">

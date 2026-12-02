@@ -24,16 +24,17 @@ const ahora = () =>
     .format(new Date()).replace(",", "");
 
 const CAMPOS: (keyof Camion)[] = ["fecha", "hora", "bloques", "tipo", "cliente", "obra", "cotizacion", "oc", "vendedor",
-  "familia", "toneladas", "camion", "estado", "nota"];
+  "familia", "toneladas", "camion", "estado", "nota", "validado"];
 
-function nuevoCamion(nuevo: Partial<Camion>, quien: string, extra: { origen?: string; creadoPor?: string } = {}): Camion {
+function nuevoCamion(nuevo: Partial<Camion>, quien: string, extra: { origen?: string; creadoPor?: string; validado?: boolean } = {}): Camion {
   const c: Camion = {
     id: `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     fecha: "", hora: "", horaTexto: "", bloques: 1, tipo: "Despacho", cliente: "", obra: "", cotizacion: "", oc: "",
     vendedor: "", familia: "", toneladas: null, camion: "", estado: "Agendado", nota: "", resumen: "", correo: "", uid: "",
     hilo: "", origen: extra.origen || "manual", creadoPor: extra.creadoPor || "", aviso: "",
+    ...(extra.origen === "comercial" ? { validado: !!extra.validado } : {}),
     ...Object.fromEntries(CAMPOS.filter((k) => k in nuevo).map((k) => [k, nuevo[k]])),
-    historial: [{ t: ahora(), quien, texto: extra.origen === "comercial" ? "anotado por el comercial (falta que lo confirme quien agenda o un correo)" : "agregado a mano en el panel" }],
+    historial: [{ t: ahora(), quien, texto: extra.origen !== "comercial" ? "agregado a mano en el panel" : extra.validado ? "anotado por el comercial (agendado sin validación)" : "anotado por el comercial (falta que lo valide quien agenda)" }],
   } as Camion;
   c.horaTexto = c.hora || "sin hora";
   return c;
@@ -43,7 +44,7 @@ function aplicar(c: Camion, cambios: Partial<Camion>, quien: string): string[] {
   const hechos: string[] = [];
   for (const k of CAMPOS) {
     if (k in cambios && cambios[k] !== c[k]) {
-      hechos.push(k === "estado" ? `marcó ${cambios.estado}` : k === "nota" ? "cambió la nota" : `cambió ${k}`);
+      hechos.push(k === "estado" ? `marcó ${cambios.estado}` : k === "nota" ? "cambió la nota" : k === "validado" ? (cambios.validado ? "lo validó" : "quitó la validación") : `cambió ${k}`);
       (c as Record<string, unknown>)[k] = cambios[k];
     }
   }
@@ -66,7 +67,7 @@ export async function leerCamion(id: string): Promise<Camion | null> {
   return d.exists ? ({ ...(d.data() as Camion), id: d.id }) : null;
 }
 
-export async function crearCamion(nuevo: Partial<Camion>, quien: string, extra: { origen?: string; creadoPor?: string } = {}): Promise<Camion> {
+export async function crearCamion(nuevo: Partial<Camion>, quien: string, extra: { origen?: string; creadoPor?: string; validado?: boolean } = {}): Promise<Camion> {
   const c = nuevoCamion(nuevo, quien, extra);
   const db = base();
   if (!db) demo().camiones.push(c);
@@ -104,9 +105,15 @@ export async function actualizarCamion(id: string, cambios: Partial<Camion>, qui
 export async function listarPendientes(): Promise<Pendiente[]> {
   const db = base();
   if (!db) return demo().pendientes;
+  // los abiertos todos (aunque sean antiguos, siguen sin resolver) y los cerrados del último mes
   const desde = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
-  const r = await db.collection("pendientes").where("fecha", ">=", desde).get();
-  return r.docs.map((d) => ({ ...(d.data() as Pendiente), id: d.id }));
+  const [abiertos, recientes] = await Promise.all([
+    db.collection("pendientes").where("estado", "==", "abierto").get(),
+    db.collection("pendientes").where("fecha", ">=", desde).get(),
+  ]);
+  const todos = new Map<string, Pendiente>();
+  for (const d of [...abiertos.docs, ...recientes.docs]) todos.set(d.id, { ...(d.data() as Pendiente), id: d.id });
+  return [...todos.values()];
 }
 
 export async function leerPendiente(id: string): Promise<Pendiente | null> {

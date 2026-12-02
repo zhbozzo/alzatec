@@ -114,7 +114,8 @@ function EditorPersona({ edicion, cerrar, guardado }: { edicion: Edicion | null;
   useEffect(() => setE(edicion), [edicion]);
   if (!e) return <Modal abierto={false} cerrar={cerrar} titulo="">{null}</Modal>;
   const plantilla = Object.entries(PLANTILLAS).find(([, ps]) => ps.length === e.permisos.length && ps.every((p) => e.permisos.includes(p)))?.[0];
-  const alternar = (p: Permiso, v: boolean) => setE({ ...e, permisos: v ? [...e.permisos, p] : e.permisos.filter((x) => x !== p) });
+  // "sin validación" solo tiene sentido para quien anota como comercial: se va con esa casilla
+  const alternar = (p: Permiso, v: boolean) => setE({ ...e, permisos: v ? [...e.permisos, p] : e.permisos.filter((x) => x !== p && !(p === "comercial" && x === "sinValidar")) });
 
   async function guardar(ev: React.FormEvent) {
     ev.preventDefault();
@@ -154,8 +155,10 @@ function EditorPersona({ edicion, cerrar, guardado }: { edicion: Edicion | null;
             <div key={g} className="rounded-2xl border border-capa/[0.08] bg-capa/[0.03] p-3.5">
               <div className="etiqueta">{g === "Ver" ? "Qué ve" : "Qué puede hacer"}</div>
               <div className="space-y-2.5">
-                {PERMISOS.filter((p) => p.grupo === g).map((p) => (
-                  <Casilla key={p.clave} marcada={e.super || e.permisos.includes(p.clave)} cambiar={(v) => alternar(p.clave, v)} detalle={p.detalle}>{p.nombre}</Casilla>
+                {PERMISOS.filter((p) => p.grupo === g && (p.clave !== "sinValidar" || e.permisos.includes("comercial"))).map((p) => (
+                  <div key={p.clave} className={p.clave === "sinValidar" ? "ml-7 border-l-2 border-violet-400/40 pl-3" : ""}>
+                    <Casilla marcada={e.super || e.permisos.includes(p.clave)} cambiar={(v) => alternar(p.clave, v)} detalle={p.detalle}>{p.nombre}</Casilla>
+                  </div>
                 ))}
               </div>
             </div>

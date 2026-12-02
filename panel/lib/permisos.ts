@@ -2,7 +2,7 @@ import type { Tipo } from "./tipos";
 
 /** Lo que cada persona puede hacer en el panel. Lo marcan los superadministradores en Equipo; las plantillas solo
  *  sirven para marcar de una vez lo típico de cada puesto. Un superadministrador puede todo. */
-export type Permiso = "pizarra" | "hoy" | "pendientes" | "reportes" | "marcar" | "despachos" | "devoluciones" | "comercial";
+export type Permiso = "pizarra" | "hoy" | "pendientes" | "reportes" | "marcar" | "despachos" | "devoluciones" | "comercial" | "sinValidar";
 
 export const PERMISOS: { clave: Permiso; nombre: string; detalle: string; grupo: "Ver" | "Hacer" }[] = [
   { clave: "pizarra", nombre: "Pizarra", detalle: "La semana por día y horario", grupo: "Ver" },
@@ -12,7 +12,8 @@ export const PERMISOS: { clave: Permiso; nombre: string; detalle: string; grupo:
   { clave: "despachos", nombre: "Agendar despachos", detalle: "Agregar, cambiar y confirmar despachos y sus pendientes", grupo: "Hacer" },
   { clave: "devoluciones", nombre: "Agendar devoluciones", detalle: "Agregar, cambiar y confirmar devoluciones y sus pendientes", grupo: "Hacer" },
   { clave: "marcar", nombre: "Marcar llegadas", detalle: "Marcar si el camión llegó o no llegó", grupo: "Hacer" },
-  { clave: "comercial", nombre: "Anotar como comercial", detalle: "Anotar camiones acordados por teléfono; salen de otro color y no confirma al cliente", grupo: "Hacer" },
+  { clave: "comercial", nombre: "Anotar como comercial", detalle: "Anotar camiones acordados por teléfono; salen de otro color hasta que quien agenda los valide", grupo: "Hacer" },
+  { clave: "sinValidar", nombre: "Sus camiones no necesitan validación", detalle: "Lo que anota como comercial queda agendado al tiro (igual se ve que lo anotó un comercial)", grupo: "Hacer" },
 ];
 export const TODOS: Permiso[] = PERMISOS.map((p) => p.clave);
 

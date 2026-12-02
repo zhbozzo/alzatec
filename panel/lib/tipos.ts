@@ -28,6 +28,7 @@ export type Camion = {
   hilo: string;
   origen: string; // correo, pizarra, correo+pizarra, manual, comercial
   creadoPor?: string; // correo de quien lo agregó en el panel
+  validado?: boolean; // lo anotado por un comercial: true cuando quien agenda lo valida (o el comercial no necesita validación)
   aviso?: string; // lo anota el clasificador al avisar "No llegó"
   historial: Nota[];
 };
