@@ -4,11 +4,11 @@ export default {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./lib/**/*.{ts,tsx}"],
   theme: {
     extend: {
-      fontFamily: { sans: ["var(--font-sans)", "system-ui", "sans-serif"] },
+      fontFamily: { sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"], mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"] },
       colors: {
-        marca: { DEFAULT: "#e0323c", suave: "#ff6b72" },
-        despacho: { DEFAULT: "#5b9dff", suave: "#a8c8ff" },
-        devolucion: { DEFAULT: "#2dd4bf", suave: "#99f0e2" },
+        marca: { DEFAULT: "#e2343e", suave: "#ff7a80" },
+        despacho: { DEFAULT: "#5b8cff", suave: "#9db8ff" },
+        devolucion: { DEFAULT: "#34d3b4", suave: "#8fe9d6" },
       },
       boxShadow: { vidrio: "0 8px 32px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.12)" },
       keyframes: {

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Mail, XCircle } from "lucide-react";
 import Cajon from "./Cajon";
+import Encabezado from "./Encabezado";
 import FormCamion from "./FormCamion";
 import ModalCorreo from "./ModalCorreo";
 import { useCamiones } from "./datos";
@@ -35,21 +36,24 @@ export default function Hoy() {
 
   return (
     <div className="space-y-4">
-      <header className="vidrio p-4">
-        <h1 className="text-xl font-semibold">Hoy</h1>
-        <p className="text-sm text-white/55 first-letter:uppercase">{largo(hoy)}</p>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <Encabezado titulo="Hoy" sub={<span className="inline-block first-letter:uppercase">{largo(hoy)}</span>} />
+      <section className="vidrio p-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Cifra titulo="Camiones" valor={vigentes.length} />
           <Cifra titulo="Llegaron" valor={llegaron} color="text-emerald-300" />
           <Cifra titulo="No llegaron" valor={no} color="text-rose-300" />
           <Cifra titulo="Toneladas" valor={toneladas(ton) || "0 t"} />
         </div>
         {vigentes.length > 0 && (
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
-            <motion.div className="h-full bg-gradient-to-r from-emerald-400 to-teal-300" initial={{ width: 0 }} animate={{ width: `${((llegaron + no) / vigentes.length) * 100}%` }} />
+          <div className="mt-4">
+            <div className="mb-1.5 flex justify-between text-[11px] text-white/40"><span>Avance del día</span><span className="cifra">{llegaron + no} de {vigentes.length} marcados</span></div>
+            <div className="flex h-1.5 gap-[2px] overflow-hidden rounded-full bg-white/[0.06]">
+              <motion.div className="h-full rounded-full bg-emerald-400" initial={{ width: 0 }} animate={{ width: `${(llegaron / vigentes.length) * 100}%` }} transition={{ duration: 0.8, ease: "easeOut" }} />
+              <motion.div className="h-full rounded-full bg-rose-400" initial={{ width: 0 }} animate={{ width: `${(no / vigentes.length) * 100}%` }} transition={{ duration: 0.8, ease: "easeOut", delay: 0.1 }} />
+            </div>
           </div>
         )}
-      </header>
+      </section>
 
       {!lista.length && <Vacio>No hay camiones para hoy.</Vacio>}
       <div className="grid gap-2.5 xl:grid-cols-2">
@@ -58,12 +62,12 @@ export default function Hoy() {
             const edita = puedeEditar(c.tipo) && activo(c);
             return (
               <motion.div layout key={c.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
-                className={`relative overflow-hidden rounded-2xl border backdrop-blur-xl ${ESTILO[c.estado].tarjeta}`}>
-                <span className={`absolute inset-y-0 left-0 w-1.5 ${ACENTO[c.tipo]}`} />
+                className={`relative overflow-hidden rounded-[16px] border backdrop-blur-xl transition-colors ${ESTILO[c.estado].tarjeta}`}>
+                <span className={`absolute bottom-3 left-0 top-3 w-[3px] rounded-full ${ACENTO[c.tipo]}`} />
                 <div className="flex items-center gap-3 p-3 pl-4">
                   <button onClick={() => setAbierto(c)} className="min-w-0 flex-1 text-left">
                     <div className="flex items-center gap-2">
-                      <span className="text-lg font-bold tabular-nums">{c.hora || "—"}</span>
+                      <span className="cifra text-[17px] font-semibold">{c.hora || "—"}</span>
                       <TipoChip tipo={c.tipo} />
                       {c.estado !== "Agendado" && <EstadoChip estado={c.estado} />}
                     </div>
@@ -98,9 +102,9 @@ export default function Hoy() {
 
 function Cifra({ titulo, valor, color = "" }: { titulo: string; valor: number | string; color?: string }) {
   return (
-    <div className="rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2">
-      <div className="text-[11px] uppercase tracking-wide text-white/45">{titulo}</div>
-      <div className={`text-2xl font-bold tabular-nums ${color}`}>{valor}</div>
+    <div className="rounded-[12px] border border-white/[0.06] bg-white/[0.025] px-3.5 py-2.5">
+      <div className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-white/40">{titulo}</div>
+      <div className={`cifra mt-0.5 text-[26px] font-semibold ${color}`}>{valor}</div>
     </div>
   );
 }

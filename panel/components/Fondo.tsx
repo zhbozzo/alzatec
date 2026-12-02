@@ -1,13 +1,13 @@
-/** Fondo con manchas de color que se mueven lento detrás del vidrio. */
+/** Fondo casi negro con dos luces suaves y grano fino: le da cuerpo al vidrio sin distraer. */
 export default function Fondo() {
+  const grano = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E\")";
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#152040_0%,#070b16_60%)]" />
-      <div className="absolute -left-[10%] -top-[15%] h-[60vh] w-[60vh] animate-flotar rounded-full bg-[#3b5bff]/45 blur-[110px]" />
-      <div className="absolute -right-[8%] top-[20%] h-[55vh] w-[55vh] animate-flotar-lento rounded-full bg-[#e0323c]/35 blur-[120px]" />
-      <div className="absolute bottom-[-20%] left-[30%] h-[60vh] w-[60vh] animate-flotar rounded-full bg-[#14b8a6]/35 blur-[130px]" />
-      <div className="absolute left-[55%] top-[55%] h-[40vh] w-[40vh] animate-flotar-lento rounded-full bg-[#8b5cf6]/25 blur-[120px]" />
-      <div className="absolute inset-0 opacity-[0.035] [background-image:linear-gradient(rgba(255,255,255,.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.6)_1px,transparent_1px)] [background-size:48px_48px]" />
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#08090c]">
+      <div className="absolute -top-[30%] left-[15%] h-[75vh] w-[75vh] animate-flotar rounded-full bg-[radial-gradient(circle,rgba(91,120,255,.22),transparent_65%)]" />
+      <div className="absolute -right-[15%] top-[25%] h-[70vh] w-[70vh] animate-flotar-lento rounded-full bg-[radial-gradient(circle,rgba(226,52,62,.14),transparent_65%)]" />
+      <div className="absolute -bottom-[35%] left-[-10%] h-[70vh] w-[70vh] animate-flotar rounded-full bg-[radial-gradient(circle,rgba(52,211,180,.10),transparent_65%)]" />
+      <div className="absolute inset-0 opacity-[0.07] mix-blend-overlay" style={{ backgroundImage: grano }} />
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
     </div>
   );
 }

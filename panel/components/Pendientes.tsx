@@ -2,7 +2,9 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CalendarPlus, CheckCheck, Mail } from "lucide-react";
+import Encabezado from "./Encabezado";
 import FormCamion from "./FormCamion";
+import Segmento, { TIPOS_OPCIONES } from "./Segmento";
 import ModalCorreo from "./ModalCorreo";
 import { useCamiones, usePendientes } from "./datos";
 import { useSesion } from "./Sesion";
@@ -32,41 +34,27 @@ export default function Pendientes() {
 
   return (
     <div className="space-y-4">
-      <header className="vidrio flex flex-wrap items-center gap-3 p-4">
-        <div className="mr-auto">
-          <h1 className="text-xl font-semibold">Pendientes por confirmar</h1>
-          <p className="text-sm text-white/55">{abiertos} abiertos: el cliente pidió un despacho o devolución y todavía no tiene día y hora confirmados.</p>
-        </div>
-        <div className="flex rounded-xl border border-white/10 bg-white/[0.04] p-1 text-sm">
-          {(["Despacho", "Devolución", "Todos"] as const).map((t) => (
-            <button key={t} onClick={() => setTipo(t)} className={`rounded-lg px-3 py-1.5 ${tipo === t ? "bg-white/[0.12] text-white" : "text-white/55"}`}>
-              {t === "Despacho" ? "Despachos" : t === "Devolución" ? "Devoluciones" : "Todos"}
-            </button>
-          ))}
-        </div>
-        <div className="flex rounded-xl border border-white/10 bg-white/[0.04] p-1 text-sm">
-          {(["abierto", "cerrado"] as const).map((v) => (
-            <button key={v} onClick={() => setVer(v)} className={`rounded-lg px-3 py-1.5 ${ver === v ? "bg-white/[0.12] text-white" : "text-white/55"}`}>{v === "abierto" ? "Abiertos" : "Cerrados"}</button>
-          ))}
-        </div>
-      </header>
+      <Encabezado titulo="Pendientes por confirmar" sub={<><span className="cifra text-white/70">{abiertos}</span> abiertos: el cliente pidió un despacho o devolución y todavía no tiene día y hora confirmados.</>}>
+        <Segmento opciones={TIPOS_OPCIONES} valor={tipo} cambiar={setTipo} />
+        <Segmento opciones={[{ valor: "abierto" as const, nombre: "Abiertos" }, { valor: "cerrado" as const, nombre: "Cerrados" }]} valor={ver} cambiar={setVer} />
+      </Encabezado>
 
       {!lista.length && <Vacio>{ver === "abierto" ? "No hay pendientes abiertos." : "No hay pendientes cerrados."}</Vacio>}
       <div className="grid gap-2.5 xl:grid-cols-2">
         <AnimatePresence initial={false}>
           {lista.slice(0, 120).map((p) => (
-            <motion.div layout key={p.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} className="vidrio p-4">
-              <div className="mb-1 flex flex-wrap items-center gap-1.5 text-xs text-white/50">
+            <motion.div layout key={p.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} className="vidrio p-4 transition-colors hover:border-white/[0.12]">
+              <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-white/40">
                 <TipoChip tipo={p.tipo} />
                 <span>{p.fecha.replace("T", " ")}</span>
                 {p.cotizacion && <span>· cot. {p.cotizacion}</span>}
               </div>
-              <div className="font-semibold">{p.cliente || p.asunto}{p.obra && <span className="font-normal text-white/55"> · {p.obra}</span>}</div>
+              <div className="text-[15px] font-semibold tracking-tight">{p.cliente || p.asunto}{p.obra && <span className="font-normal text-white/45"> · {p.obra}</span>}</div>
               <div className="my-1.5 flex flex-wrap gap-1">
-                {p.falta.map((f) => <span key={f} className="chip bg-amber-300/15 text-amber-100">{FALTA[f] || f}</span>)}
-                {p.fechaPropuesta && <span className="chip bg-white/10 text-white/75">propuesto: {p.fechaPropuesta}</span>}
+                {p.falta.map((f) => <span key={f} className="chip bg-amber-300/[0.1] text-amber-200/90">{FALTA[f] || f}</span>)}
+                {p.fechaPropuesta && <span className="chip bg-white/[0.06] text-white/60">propuesto: {p.fechaPropuesta}</span>}
               </div>
-              <p className="line-clamp-3 text-[13px] leading-relaxed text-white/70">{p.resumen}</p>
+              <p className="line-clamp-3 text-[13px] leading-relaxed text-white/60">{p.resumen}</p>
               {p.estado === "cerrado" && <p className="mt-2 text-xs text-emerald-200/80">Cerrado: {p.cierre}</p>}
               <div className="mt-3 flex flex-wrap gap-2">
                 {edita && p.estado === "abierto" && <button className="boton-primario" onClick={() => setAgendar(p)}><CalendarPlus size={15} />Agendar</button>}

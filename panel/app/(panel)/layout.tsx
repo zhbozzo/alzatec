@@ -9,7 +9,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
     <ProveedorSesion rolInicial={rol}>
       <Fondo />
       <Menu />
-      <main className="min-h-screen px-3 pb-24 pt-4 sm:px-5 lg:pl-[17.5rem] lg:pr-5 lg:pb-6">{children}</main>
+      <main className="mx-auto min-h-screen max-w-[1720px] px-3 pb-24 pt-3 sm:px-5 lg:pb-8 lg:pl-[260px] lg:pr-6">{children}</main>
     </ProveedorSesion>
   );
 }

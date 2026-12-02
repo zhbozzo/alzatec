@@ -5,19 +5,19 @@ import type { Estado, Tipo } from "@/lib/tipos";
 import { FAMILIAS } from "@/lib/tipos";
 
 export const ESTILO: Record<Estado, { tarjeta: string; punto: string; texto: string }> = {
-  Agendado: { tarjeta: "bg-white/[0.07] border-white/[0.14]", punto: "bg-white/60", texto: "" },
-  "Llegó": { tarjeta: "bg-emerald-400/[0.16] border-emerald-300/40", punto: "bg-emerald-400", texto: "" },
-  "No llegó": { tarjeta: "bg-rose-500/[0.18] border-rose-400/45", punto: "bg-rose-400", texto: "" },
-  Revisar: { tarjeta: "bg-amber-300/[0.16] border-amber-300/45", punto: "bg-amber-300", texto: "" },
-  Reagendado: { tarjeta: "bg-orange-400/[0.08] border-orange-300/25 opacity-60", punto: "bg-orange-400", texto: "line-through" },
-  Anulado: { tarjeta: "bg-slate-400/[0.06] border-white/10 opacity-45", punto: "bg-slate-400", texto: "line-through" },
+  Agendado: { tarjeta: "bg-white/[0.04] border-white/[0.08] hover:border-white/[0.16]", punto: "bg-white/50", texto: "" },
+  "Llegó": { tarjeta: "bg-emerald-400/[0.09] border-emerald-400/25 hover:border-emerald-300/45", punto: "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,.8)]", texto: "" },
+  "No llegó": { tarjeta: "bg-rose-500/[0.1] border-rose-400/30 hover:border-rose-300/50", punto: "bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,.8)]", texto: "" },
+  Revisar: { tarjeta: "bg-amber-300/[0.08] border-amber-300/30 hover:border-amber-200/50", punto: "bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,.7)]", texto: "" },
+  Reagendado: { tarjeta: "bg-white/[0.02] border-white/[0.06] opacity-50", punto: "bg-orange-400", texto: "line-through decoration-white/40" },
+  Anulado: { tarjeta: "bg-white/[0.02] border-white/[0.05] opacity-40", punto: "bg-slate-400", texto: "line-through decoration-white/40" },
 };
 
 export const ACENTO: Record<Tipo, string> = { Despacho: "bg-despacho", "Devolución": "bg-devolucion" };
 
 export function EstadoChip({ estado }: { estado: Estado }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-2 py-0.5 text-xs text-white/85">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-[3px] text-[11.5px] font-medium text-white/80">
       <span className={`h-2 w-2 rounded-full ${ESTILO[estado].punto}`} />
       {estado}
     </span>
@@ -26,7 +26,7 @@ export function EstadoChip({ estado }: { estado: Estado }) {
 
 export function TipoChip({ tipo }: { tipo: Tipo }) {
   return (
-    <span className={`chip ${tipo === "Despacho" ? "bg-despacho/20 text-despacho-suave" : "bg-devolucion/20 text-devolucion-suave"}`}>
+    <span className={`chip ${tipo === "Despacho" ? "bg-despacho/[0.14] text-despacho-suave" : "bg-devolucion/[0.14] text-devolucion-suave"}`}>
       {tipo === "Despacho" ? "Despacho" : "Devolución"}
     </span>
   );
@@ -34,11 +34,11 @@ export function TipoChip({ tipo }: { tipo: Tipo }) {
 
 export function FamiliaChip({ familia }: { familia: string }) {
   if (!familia) return null;
-  return <span title={FAMILIAS[familia] || familia} className="chip border border-white/15 bg-white/[0.04] text-white/70">{familia}</span>;
+  return <span title={FAMILIAS[familia] || familia} className="chip border border-white/[0.1] font-mono text-white/55">{familia}</span>;
 }
 export function VendedorChip({ codigo }: { codigo: string }) {
   if (!codigo) return null;
-  return <span className="chip bg-white/[0.1] text-white/75">{codigo}</span>;
+  return <span className="chip bg-white/[0.06] font-mono text-white/60">{codigo}</span>;
 }
 
 export const toneladas = (t: number | null | undefined) =>
@@ -68,5 +68,5 @@ export function Modal({ abierto, cerrar, titulo, children, ancho = "max-w-xl" }:
 }
 
 export function Vacio({ children }: { children: React.ReactNode }) {
-  return <div className="vidrio p-10 text-center text-sm text-white/55">{children}</div>;
+  return <div className="vidrio p-12 text-center text-[13px] text-white/45">{children}</div>;
 }
