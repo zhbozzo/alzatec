@@ -7,23 +7,22 @@ import { BarChart3, CalendarCheck2, ChevronDown, Inbox, LayoutGrid, LogOut, Moni
 import Selector from "./Selector";
 import { useSesion } from "./Sesion";
 import { usePendientes } from "./datos";
-import { ROLES, type Rol } from "@/lib/tipos";
 import { agrupar } from "@/lib/grupos";
 
 const ITEMS = [
-  { href: "/pizarra", nombre: "Pizarra", icono: LayoutGrid },
-  { href: "/hoy", nombre: "Hoy", icono: CalendarCheck2 },
-  { href: "/pendientes", nombre: "Pendientes", icono: Inbox },
-  { href: "/reportes", nombre: "Reportes", icono: BarChart3 },
+  { href: "/pizarra", nombre: "Pizarra", icono: LayoutGrid, permiso: "pizarra" as const },
+  { href: "/hoy", nombre: "Hoy", icono: CalendarCheck2, permiso: "hoy" as const },
+  { href: "/pendientes", nombre: "Pendientes", icono: Inbox, permiso: "pendientes" as const },
+  { href: "/reportes", nombre: "Reportes", icono: BarChart3, permiso: "reportes" as const },
 ];
 const TEMAS = [{ v: "", icono: Monitor, nombre: "Como el equipo" }, { v: "light", icono: Sun, nombre: "Claro" }, { v: "dark", icono: Moon, nombre: "Oscuro" }];
 
 /** Barra de arriba de vidrio (como la del panel de Duemint): marca, vistas, tema y quién eres. Abajo en el celular. */
 export default function Menu() {
   const ruta = usePathname();
-  const { rol, quien, admin, superadmin, cambiarRol, salir } = useSesion();
-  const items = superadmin ? [...ITEMS, { href: "/equipo", nombre: "Equipo", icono: Users }] : ITEMS;
-  const { pendientes } = usePendientes();
+  const { quien, correo, acceso, superadmin, viendoComo, personas, solicitudes, puede, tiposEdita, verComo, salir } = useSesion();
+  const items = [...ITEMS.filter((i) => puede(i.permiso)), ...(superadmin ? [{ href: "/equipo", nombre: "Equipo", icono: Users, permiso: "pizarra" as const }] : [])];
+  const { pendientes } = usePendientes(puede("pendientes"));
   const [tema, setTema] = useState("");
   useEffect(() => { try { setTema(localStorage.getItem("tema") || ""); } catch {} }, []);
   function cambiarTema() {
@@ -32,9 +31,10 @@ export default function Menu() {
     try { if (sig) localStorage.setItem("tema", sig); else localStorage.removeItem("tema"); } catch {}
     if (sig) document.documentElement.dataset.theme = sig; else delete document.documentElement.dataset.theme;
   }
-  const tipo = ROLES[rol].tipo;
+  const tipo = tiposEdita.length === 1 ? tiposEdita[0] : "Todos";
   const abiertos = agrupar(pendientes.filter((p) => p.estado === "abierto" && (tipo === "Todos" || p.tipo === tipo))).length;
-  const yo = ROLES[rol];
+  const contador = (href: string) => (href === "/pendientes" ? abiertos : href === "/equipo" ? solicitudes : 0);
+  const subtitulo = viendoComo ? `viendo como ${viendoComo.nombre}` : acceso.cargo || (superadmin ? "Superadministrador" : "");
   const Tema = TEMAS.find((t) => t.v === tema) || TEMAS[0];
 
   return (
@@ -57,8 +57,8 @@ export default function Menu() {
                   {activo && <motion.span layoutId="modo" transition={{ type: "spring", stiffness: 480, damping: 38 }} className="pastilla absolute inset-0 -z-10 rounded-[12px]" />}
                   <Icono size={16} strokeWidth={2} />
                   {nombre}
-                  {href === "/pendientes" && abiertos > 0 && (
-                    <span className="cifra rounded-full bg-marca px-1.5 py-px text-[11px] font-bold text-white shadow-[0_2px_6px_-2px_rgba(226,52,62,.7)]">{abiertos}</span>
+                  {contador(href) > 0 && (
+                    <span className="cifra rounded-full bg-marca px-1.5 py-px text-[11px] font-bold text-white shadow-[0_2px_6px_-2px_rgba(226,52,62,.7)]">{contador(href)}</span>
                   )}
                 </Link>
               );
@@ -72,15 +72,16 @@ export default function Menu() {
                   <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-b from-[#4E98FF] to-[#2474EA] text-[12px] font-bold text-white">{quien.slice(0, 1).toUpperCase()}</span>
                   <span className="hidden text-left leading-tight sm:block">
                     <span className="block text-[13.5px]">{quien}</span>
-                    <span className="block text-[11px] font-medium text-tinta/45">{admin ? `viendo como ${yo.nombre}` : yo.nombre}</span>
+                    <span className={`block text-[11px] font-medium ${viendoComo ? "text-aviso" : "text-tinta/45"}`}>{subtitulo}</span>
                   </span>
-                  {admin && <ChevronDown size={14} className={`text-tinta/40 transition-transform ${abierto ? "rotate-180" : ""}`} />}
+                  {superadmin && <ChevronDown size={14} className={`text-tinta/40 transition-transform ${abierto ? "rotate-180" : ""}`} />}
                 </>
               );
-              return admin ? (
-                <Selector etiqueta="Ver el panel como" valor={rol} anchoMenu={250} className="boton !h-10 !pl-1.5 !pr-2.5" disparador={persona}
-                  opciones={(Object.keys(ROLES) as Rol[]).map((r) => ({ valor: r, nombre: ROLES[r].nombre, detalle: r === "admin" ? "Todo" : `Ver como ${ROLES[r].nombre.toLowerCase()}` }))}
-                  cambiar={(r) => { cambiarRol(r); location.href = ROLES[r].inicio; }} />
+              return superadmin ? (
+                <Selector etiqueta="Ver el panel como" valor={viendoComo?.correo || ""} anchoMenu={280} className="boton !h-10 !pl-1.5 !pr-2.5" disparador={persona}
+                  opciones={[{ valor: "", nombre: "Yo", detalle: "Tu panel, con todo" },
+                    ...personas.filter((x) => x.correo !== correo).map((x) => ({ valor: x.correo, nombre: `Ver como ${x.nombre}`, detalle: [x.cargo, x.correo].filter(Boolean).join(" · ") }))]}
+                  cambiar={(c) => verComo(c || null)} />
               ) : (
                 <div className="boton !h-10 !pl-1.5 !pr-2.5">{persona(false)}</div>
               );
@@ -88,6 +89,12 @@ export default function Menu() {
             <button onClick={salir} className="boton !h-10 !w-10 !px-0" title="Salir" aria-label="Salir"><LogOut size={16} /></button>
           </div>
         </div>
+        {viendoComo && (
+          <div className="border-t border-aviso/25 bg-aviso/[0.12] px-4 py-1.5 text-center text-[12.5px] font-medium text-aviso">
+            Estás viendo el panel como {viendoComo.nombre}: ves y puedes lo mismo que esa persona.{" "}
+            <button onClick={() => verComo(null)} className="font-semibold underline underline-offset-2">Volver a lo mío</button>
+          </div>
+        )}
       </header>
       <nav className="vidrio-fuerte fixed inset-x-3 bottom-3 z-30 flex justify-around p-1 md:hidden">
         {items.map(({ href, nombre, icono: Icono }) => {
@@ -96,7 +103,7 @@ export default function Menu() {
             <Link key={href} href={href} className={`relative flex flex-1 flex-col items-center gap-0.5 rounded-[14px] py-1.5 text-[11px] font-semibold ${activo ? "pastilla text-[var(--g-pill-ink)]" : "text-tinta/50"}`}>
               <Icono size={19} strokeWidth={2} />
               {nombre}
-              {href === "/pendientes" && abiertos > 0 && <span className="absolute right-[28%] top-1 h-1.5 w-1.5 rounded-full bg-marca" />}
+              {contador(href) > 0 && <span className="absolute right-[28%] top-1 h-1.5 w-1.5 rounded-full bg-marca" />}
             </Link>
           );
         })}

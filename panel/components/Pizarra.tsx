@@ -12,17 +12,17 @@ import { useSesion } from "./Sesion";
 import { ACENTO, ESTILO, Esqueleto, FamiliaChip, VendedorChip, toneladas } from "./ui";
 import { corto, diaSemana, hoyChile, lunesDe, rangoSemana, sumarDias } from "@/lib/fechas";
 import { HORARIOS, activo, ubicar } from "@/lib/rampa";
-import { ROLES, type Camion, type Tipo } from "@/lib/tipos";
+import type { Camion, Tipo } from "@/lib/tipos";
 
 const N = HORARIOS.length;
 const FILA = 74; // px por carril
 const pos = (col: number, ancho = 1, margen = 3) => ({ left: `calc(${(col / N) * 100}% + ${margen}px)`, width: `calc(${(ancho / N) * 100}% - ${2 * margen}px)` });
 
 export default function Pizarra() {
-  const { rol, puedeEditar } = useSesion();
+  const { tiposEdita, tipoInicial } = useSesion();
   const hoy = hoyChile();
   const [lunes, setLunes] = useState(diaSemana(hoy) === 0 ? sumarDias(hoy, 1) : lunesDe(hoy));
-  const [filtro, setFiltro] = useState<Tipo | "Todos">(ROLES[rol].tipo);
+  const [filtro, setFiltro] = useState<Tipo | "Todos">(tipoInicial);
   const { camiones, cambiar, crear, cargando } = useCamiones(lunes, sumarDias(lunes, 6));
   const [abierto, setAbierto] = useState<Camion | null>(null);
   const [form, setForm] = useState<{ titulo: string; inicial: Partial<Camion> } | null>(null);
@@ -32,7 +32,6 @@ export default function Pizarra() {
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i))
     .filter((d, i) => i < 5 || visibles.some((c) => c.fecha === d));
   const porDia = useMemo(() => Object.fromEntries(dias.map((d) => [d, ubicar(visibles.filter((c) => c.fecha === d))])), [visibles, dias]);
-  const tiposEdita = ROLES[rol].edita;
   const choques = Object.values(porDia).reduce((n, u) => n + u.conHora.filter((x) => x.choque).length, 0);
   const actual = abierto && camiones.find((c) => c.id === abierto.id);
   // los despachos que llegan por correo pueden venir sin vendedor o familia (lo anota Pato, como en su pizarra)

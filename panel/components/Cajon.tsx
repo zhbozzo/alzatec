@@ -2,7 +2,8 @@
 import { useVendedores } from "./datos";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Clock3, Mail, Pencil, Undo2, X, XCircle, AlertTriangle, Ban } from "lucide-react";
+import { Check, Clock3, Mail, Pencil, Undo2, X, XCircle, AlertTriangle, Ban, Send } from "lucide-react";
+import ConfirmarCliente from "./ConfirmarCliente";
 import { EstadoChip, FamiliaChip, TipoChip, VendedorChip, toneladas } from "./ui";
 import { useSesion } from "./Sesion";
 import { corto } from "@/lib/fechas";
@@ -25,10 +26,12 @@ const ACCIONES: { estado: Estado; nombre: string; icono: typeof Check; clase: st
 
 export default function Cajon({ camion, cerrar, cambiar, editar, verCorreo }: Props) {
   const VENDEDORES = useVendedores();
-  const { puedeEditar } = useSesion();
+  const { puedeEditar, puede } = useSesion();
   const [nota, setNota] = useState("");
+  const [confirmar, setConfirmar] = useState(false);
   useEffect(() => setNota(camion?.nota || ""), [camion?.id, camion?.nota]);
   const edita = camion ? puedeEditar(camion.tipo) : false;
+  const marca = edita || puede("marcar"); // quien solo marca: llegó, no llegó y nota de bodega
 
   async function marcar(estado: Estado) {
     if (!camion) return;
@@ -66,21 +69,24 @@ export default function Cajon({ camion, cerrar, cambiar, editar, verCorreo }: Pr
             {camion.resumen && <p className="mb-4 rounded-xl border border-capa/10 bg-capa/[0.04] p-3 text-[13px] leading-relaxed text-tinta/75">{camion.resumen}</p>}
 
             <label className="etiqueta">Nota de bodega</label>
-            <textarea className="campo mb-3 min-h-[64px]" disabled={!edita} value={nota} placeholder="Ej.: llegó con 20 min de atraso"
-              onChange={(e) => setNota(e.target.value)} onBlur={() => edita && nota !== camion.nota && cambiar(camion.id, { nota })} />
+            <textarea className="campo mb-3 min-h-[64px]" disabled={!marca} value={nota} placeholder="Ej.: llegó con 20 min de atraso"
+              onChange={(e) => setNota(e.target.value)} onBlur={() => marca && nota !== camion.nota && cambiar(camion.id, { nota })} />
 
-            {edita ? (
+            {marca ? (
               <div className="mb-4 grid grid-cols-2 gap-2">
-                {ACCIONES.map(({ estado, nombre, icono: Icono, clase }) => (
+                {ACCIONES.filter((a) => edita || a.estado === "Llegó" || a.estado === "No llegó").map(({ estado, nombre, icono: Icono, clase }) => (
                   <button key={estado} onClick={() => marcar(estado)} className={`boton ${clase} ${camion.estado === estado ? "ring-2 ring-capa/40" : ""}`}><Icono size={16} />{nombre}</button>
                 ))}
                 {camion.estado !== "Agendado" && <button onClick={() => marcar("Agendado")} className="boton col-span-2"><Undo2 size={16} />Volver a Agendado</button>}
               </div>
-            ) : <p className="mb-4 text-xs text-tinta/45">Solo lectura para tu perfil.</p>}
+            ) : <p className="mb-4 text-xs text-tinta/45">Solo lectura: no tienes permiso para cambiar este camión.</p>}
 
-            <div className="mb-5 flex gap-2">
-              {edita && <button className="boton flex-1" onClick={() => editar(camion)}><Pencil size={15} />Editar datos</button>}
-              {camion.uid && <button className="boton flex-1" onClick={() => verCorreo(camion.uid)}><Mail size={15} />Ver correo</button>}
+            <div className="mb-5 grid grid-cols-2 gap-2">
+              {edita && <button className="boton" onClick={() => editar(camion)}><Pencil size={15} />Editar datos</button>}
+              {camion.uid && <button className="boton" onClick={() => verCorreo(camion.uid)}><Mail size={15} />Ver correo</button>}
+              {edita && camion.fecha && !["Anulado", "Reagendado"].includes(camion.estado) && (
+                <button className="boton col-span-2 !border-acento/40 !text-acento" onClick={() => setConfirmar(true)}><Send size={15} />Confirmar al cliente</button>
+              )}
             </div>
 
             {camion.historial.length > 0 && (
@@ -94,6 +100,7 @@ export default function Cajon({ camion, cerrar, cambiar, editar, verCorreo }: Pr
               </div>
             )}
           </motion.aside>
+          <ConfirmarCliente camion={confirmar ? camion : null} cerrar={() => setConfirmar(false)} />
         </>
       )}
     </AnimatePresence>

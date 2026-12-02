@@ -6,28 +6,29 @@ import Encabezado from "./Encabezado";
 import FormCamion from "./FormCamion";
 import Segmento, { TIPOS_OPCIONES } from "./Segmento";
 import ModalCorreo from "./ModalCorreo";
+import ConfirmarCliente from "./ConfirmarCliente";
 import { useCamiones, usePendientes } from "./datos";
 import { useSesion } from "./Sesion";
 import { Modal, TarjetasCargando, TipoChip, Vacio } from "./ui";
 import { hoyChile, sumarDias } from "@/lib/fechas";
-import { FALTA, ROLES, type Camion, type Pendiente, type Tipo } from "@/lib/tipos";
+import { FALTA, type Camion, type Pendiente, type Tipo } from "@/lib/tipos";
 import { agrupar, type Grupo } from "@/lib/grupos";
 
 const MOTIVOS = ["Se confirmó por teléfono o WhatsApp", "Ya estaba en la agenda", "El cliente no lo va a retirar", "Otro"];
 
 /** Lo que el cliente pidió y todavía nadie confirmó. Se cierra al agendarlo o a mano. */
 export default function Pendientes() {
-  const { rol } = useSesion();
+  const { tiposEdita, tipoInicial, puedeEditar } = useSesion();
   const { pendientes, cambiar, cargando } = usePendientes();
   const hoy = hoyChile();
   const { camiones, crear } = useCamiones(sumarDias(hoy, -7), sumarDias(hoy, 60));
   const [ver, setVer] = useState<"abierto" | "cerrado">("abierto");
-  const [tipo, setTipo] = useState<Tipo | "Todos">(ROLES[rol].tipo);
+  const [tipo, setTipo] = useState<Tipo | "Todos">(tipoInicial);
   const [agendar, setAgendar] = useState<Grupo | null>(null);
   const [cerrar, setCerrar] = useState<Grupo | null>(null);
   const [verViejos, setVerViejos] = useState(false);
+  const [confirmar, setConfirmar] = useState<{ camion: Camion; uid: string } | null>(null);
   const [correo, setCorreo] = useState<string | null>(null);
-  const edita = rol !== "gerencia";
 
   const grupos = useMemo(() => agrupar(pendientes.filter((p) => p.estado === ver && (tipo === "Todos" || p.tipo === tipo))), [pendientes, ver, tipo]);
   const limite = sumarDias(hoy, -14);
@@ -46,23 +47,24 @@ export default function Pendientes() {
 
       {cargando && !grupos.length && <TarjetasCargando n={6} alto="h-[170px]" />}
       {!cargando && !grupos.length && <Vacio>{ver === "abierto" ? "No hay pendientes abiertos." : "No hay pendientes cerrados."}</Vacio>}
-      <Lista grupos={recientes} edita={edita} setAgendar={setAgendar} setCerrar={setCerrar} setCorreo={setCorreo} reabrir={(g) => g.todos.forEach((p) => cambiar(p.id, { estado: "abierto", cierre: "" }))} />
+      <Lista grupos={recientes} edita={puedeEditar} setAgendar={setAgendar} setCerrar={setCerrar} setCorreo={setCorreo} reabrir={(g) => g.todos.forEach((p) => cambiar(p.id, { estado: "abierto", cierre: "" }))} />
       {viejos.length > 0 && (
         <>
           <button className="boton w-full justify-center" onClick={() => setVerViejos(!verViejos)}>
             <ChevronDown size={15} className={`transition-transform ${verViejos ? "rotate-180" : ""}`} />
             {verViejos ? "Ocultar" : "Ver"} {viejos.length} {viejos.length === 1 ? "pedido" : "pedidos"} de hace más de 2 semanas
           </button>
-          {verViejos && <Lista grupos={viejos} edita={edita} setAgendar={setAgendar} setCerrar={setCerrar} setCorreo={setCorreo} reabrir={(g) => g.todos.forEach((p) => cambiar(p.id, { estado: "abierto", cierre: "" }))} />}
+          {verViejos && <Lista grupos={viejos} edita={puedeEditar} setAgendar={setAgendar} setCerrar={setCerrar} setCorreo={setCorreo} reabrir={(g) => g.todos.forEach((p) => cambiar(p.id, { estado: "abierto", cierre: "" }))} />}
         </>
       )}
 
       <FormCamion abierto={!!agendar} cerrar={() => setAgendar(null)} titulo="Agendar pendiente" otros={camiones}
-        tiposPermitidos={ROLES[rol].edita.length ? ROLES[rol].edita : ["Despacho"]}
+        tiposPermitidos={tiposEdita.length ? tiposEdita : ["Despacho"]}
         inicial={agendar ? { tipo: agendar.ultimo.tipo, cliente: agendar.ultimo.cliente, obra: agendar.ultimo.obra, cotizacion: agendar.ultimo.cotizacion, fecha: fechaDe(agendar.ultimo.fechaPropuesta), hora: horaDe(agendar.ultimo.fechaPropuesta) } : undefined}
         guardar={async (c: Partial<Camion>) => {
           const nuevo = await crear(c);
           if (nuevo && agendar) await cerrarGrupo(agendar, `agendado para el ${nuevo.fecha}${nuevo.hora ? " a las " + nuevo.hora : ""}`);
+          if (nuevo && agendar) setConfirmar({ camion: nuevo, uid: agendar.ultimo.uid });
           setAgendar(null);
         }} />
       <Modal abierto={!!cerrar} cerrar={() => setCerrar(null)} titulo="Cerrar pendiente">
@@ -72,11 +74,12 @@ export default function Pendientes() {
         </div>
       </Modal>
       <ModalCorreo uid={correo} cerrar={() => setCorreo(null)} />
+      <ConfirmarCliente camion={confirmar?.camion || null} uidCorreo={confirmar?.uid} cerrar={() => setConfirmar(null)} />
     </div>
   );
 }
 
-type PropsLista = { grupos: Grupo[]; edita: boolean; setAgendar: (g: Grupo) => void; setCerrar: (g: Grupo) => void; setCorreo: (uid: string) => void; reabrir: (g: Grupo) => void };
+type PropsLista = { grupos: Grupo[]; edita: (t: Tipo) => boolean; setAgendar: (g: Grupo) => void; setCerrar: (g: Grupo) => void; setCorreo: (uid: string) => void; reabrir: (g: Grupo) => void };
 
 function Lista({ grupos, edita, setAgendar, setCerrar, setCorreo, reabrir }: PropsLista) {
   return (
@@ -91,6 +94,7 @@ function Lista({ grupos, edita, setAgendar, setCerrar, setCorreo, reabrir }: Pro
 function Tarjeta({ g, edita, setAgendar, setCerrar, setCorreo, reabrir }: Omit<PropsLista, "grupos"> & { g: Grupo }) {
   const [abierto, setAbierto] = useState(false);
   const p = g.ultimo;
+  const puede = edita(p.tipo);
   const falta = [...new Set(g.todos.flatMap((x) => x.falta))];
   return (
     <motion.div layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} className="vidrio p-4 transition-colors hover:border-capa/[0.12]">
@@ -125,9 +129,9 @@ function Tarjeta({ g, edita, setAgendar, setCerrar, setCorreo, reabrir }: Omit<P
         </div>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
-        {edita && p.estado === "abierto" && <button className="boton-primario" onClick={() => setAgendar(g)}><CalendarPlus size={15} />Agendar</button>}
-        {edita && p.estado === "abierto" && <button className="boton" onClick={() => setCerrar(g)}><CheckCheck size={15} />Cerrar</button>}
-        {edita && p.estado === "cerrado" && <button className="boton" onClick={() => reabrir(g)}>Reabrir</button>}
+        {puede && p.estado === "abierto" && <button className="boton-primario" onClick={() => setAgendar(g)}><CalendarPlus size={15} />Agendar</button>}
+        {puede && p.estado === "abierto" && <button className="boton" onClick={() => setCerrar(g)}><CheckCheck size={15} />Cerrar</button>}
+        {puede && p.estado === "cerrado" && <button className="boton" onClick={() => reabrir(g)}>Reabrir</button>}
         {p.uid && <button className="boton" onClick={() => setCorreo(p.uid)}><Mail size={15} />Ver correo</button>}
       </div>
     </motion.div>

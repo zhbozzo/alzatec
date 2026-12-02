@@ -2,12 +2,14 @@ import "server-only";
 import fs from "fs";
 import path from "path";
 import { base } from "./firestore";
-import type { Camion, Comercial, Correo, Nota, Pendiente, Rol, Usuario } from "./tipos";
+import { FieldValue } from "@google-cloud/firestore";
+import { accesoDe } from "./permisos";
+import type { Camion, Comercial, Correo, Nota, Pendiente, Solicitud, Usuario } from "./tipos";
 
 /** Datos del panel. Con PANEL_SA_KEY, la base Firestore (lo que también escribe el clasificador); sin ella, el archivo
  *  de demo datos-demo/datos.json con los cambios en memoria. Todo el panel pasa por estas funciones. */
 type Demo = { camiones: Camion[]; pendientes: Pendiente[]; correos: Record<string, Correo>; vendedores: Record<string, string>;
-  usuarios?: Usuario[]; comerciales?: Comercial[] };
+  usuarios?: (UsuarioDoc & { correo: string })[]; comerciales?: Comercial[]; solicitudes?: Solicitud[] };
 const g = globalThis as unknown as { __demo?: Demo };
 function demo(): Demo {
   if (!g.__demo) {
@@ -107,6 +109,13 @@ export async function listarPendientes(): Promise<Pendiente[]> {
   return r.docs.map((d) => ({ ...(d.data() as Pendiente), id: d.id }));
 }
 
+export async function leerPendiente(id: string): Promise<Pendiente | null> {
+  const db = base();
+  if (!db) return demo().pendientes.find((p) => p.id === id) || null;
+  const d = await db.collection("pendientes").doc(id).get();
+  return d.exists ? ({ ...(d.data() as Pendiente), id: d.id }) : null;
+}
+
 export async function actualizarPendiente(id: string, cambios: Partial<Pendiente>, quien: string): Promise<Pendiente | null> {
   const db = base();
   const cierre = (p: Pendiente) => {
@@ -133,30 +142,74 @@ export async function leerCorreo(uid: string): Promise<Correo | null> {
   return d.exists ? (d.data() as Correo) : null;
 }
 
-export async function leerUsuario(correo: string): Promise<Usuario | null> {
+/** Lo que se guarda de cada persona. "clave" es la huella (lib/clave.ts); "rol" es del formato anterior a los permisos. */
+export type UsuarioDoc = { nombre: string; cargo?: string; permisos?: string[]; super?: boolean; rol?: string;
+  clave?: string; fallos?: number; bloqueadoHasta?: number };
+
+export async function leerUsuarioDoc(correo: string): Promise<(UsuarioDoc & { correo: string }) | null> {
   const db = base();
-  if (!db) return null;
-  const d = await db.collection("usuarios").doc(correo.toLowerCase()).get();
-  return d.exists ? ({ ...(d.data() as Omit<Usuario, "correo">), correo: d.id }) : null;
+  const c = correo.toLowerCase();
+  if (!db) { const u = (demo().usuarios || []).find((x) => x.correo === c); return u ? { ...u } : null; }
+  const d = await db.collection("usuarios").doc(c).get();
+  return d.exists ? ({ ...(d.data() as UsuarioDoc), correo: d.id }) : null;
 }
 
-/** Equipo (solo superadministradores): quién entra al panel y con qué perfil, y la lista de comerciales. */
+function publico(correo: string, d: UsuarioDoc): Usuario {
+  const a = accesoDe(d);
+  return { correo, nombre: d.nombre, cargo: a.cargo, permisos: a.permisos, super: a.super, tieneClave: !!d.clave };
+}
+
+/** Equipo (solo superadministradores): quién entra al panel, con qué permisos, y la lista de comerciales. */
 export async function listarUsuarios(): Promise<Usuario[]> {
   const db = base();
-  if (!db) return demo().usuarios || [];
+  if (!db) return (demo().usuarios || []).map((u) => publico(u.correo, u));
   const r = await db.collection("usuarios").get();
-  return r.docs.map((d) => ({ ...(d.data() as Omit<Usuario, "correo">), correo: d.id }));
+  return r.docs.map((d) => publico(d.id, d.data() as UsuarioDoc));
 }
-export async function guardarUsuario(u: { correo: string; nombre: string; rol: Rol; super: boolean }) {
+export async function guardarUsuario(u: { correo: string; nombre: string; cargo: string; permisos: string[]; super: boolean }) {
   const db = base();
-  const limpio = { nombre: u.nombre, rol: u.rol, super: u.super };
-  if (!db) { const d = demo(); d.usuarios = [...(d.usuarios || []).filter((x) => x.correo !== u.correo), { ...limpio, correo: u.correo }]; return; }
-  await db.collection("usuarios").doc(u.correo).set(limpio);
+  const datos = { nombre: u.nombre, cargo: u.cargo, permisos: u.permisos, super: u.super };
+  if (!db) {
+    const d = demo(); const antes = (d.usuarios || []).find((x) => x.correo === u.correo);
+    d.usuarios = [...(d.usuarios || []).filter((x) => x.correo !== u.correo), { ...antes, ...datos, correo: u.correo }];
+    return;
+  }
+  // merge: no se toca la clave; el campo "rol" del formato anterior se borra
+  await db.collection("usuarios").doc(u.correo).set({ ...datos, rol: FieldValue.delete() }, { merge: true });
+}
+export async function cambiarDatosDeEntrada(correo: string, campos: Partial<Pick<UsuarioDoc, "clave" | "fallos" | "bloqueadoHasta">>) {
+  const db = base();
+  if (!db) { const u = (demo().usuarios || []).find((x) => x.correo === correo); if (u) Object.assign(u, campos); return; }
+  await db.collection("usuarios").doc(correo).set(campos, { merge: true });
 }
 export async function borrarUsuario(correo: string) {
   const db = base();
   if (!db) { const d = demo(); d.usuarios = (d.usuarios || []).filter((x) => x.correo !== correo); return; }
   await db.collection("usuarios").doc(correo).delete();
+}
+
+/** Solicitudes de acceso: un correo que nadie autorizó pide entrar; lo aprueba o rechaza un superadministrador. */
+export async function leerSolicitud(correo: string): Promise<Solicitud | null> {
+  const db = base();
+  if (!db) return (demo().solicitudes || []).find((x) => x.correo === correo) || null;
+  const d = await db.collection("solicitudes").doc(correo).get();
+  return d.exists ? ({ ...(d.data() as Omit<Solicitud, "correo">), correo: d.id }) : null;
+}
+export async function guardarSolicitud(s: Solicitud) {
+  const db = base();
+  if (!db) { const d = demo(); d.solicitudes = [...(d.solicitudes || []).filter((x) => x.correo !== s.correo), s]; return; }
+  await db.collection("solicitudes").doc(s.correo).set({ nombre: s.nombre, mensaje: s.mensaje, fecha: s.fecha });
+}
+export async function listarSolicitudes(): Promise<Solicitud[]> {
+  const db = base();
+  if (!db) return demo().solicitudes || [];
+  const r = await db.collection("solicitudes").get();
+  return r.docs.map((d) => ({ ...(d.data() as Omit<Solicitud, "correo">), correo: d.id })).sort((a, b) => b.fecha.localeCompare(a.fecha));
+}
+export async function borrarSolicitud(correo: string) {
+  const db = base();
+  if (!db) { const d = demo(); d.solicitudes = (d.solicitudes || []).filter((x) => x.correo !== correo); return; }
+  await db.collection("solicitudes").doc(correo).delete();
 }
 export async function listarComerciales(): Promise<Comercial[]> {
   const db = base();

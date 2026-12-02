@@ -1,19 +1,43 @@
 "use client";
-import { createContext, useCallback, useContext, useState } from "react";
-import { ROLES, type Rol, type Tipo } from "@/lib/tipos";
+import { createContext, useCallback, useContext, useMemo } from "react";
+import { puede as puedeAcceso, tipoInicial, tiposQueEdita, type Acceso, type Permiso } from "@/lib/permisos";
+import type { Tipo } from "@/lib/tipos";
 
-type Ctx = { rol: Rol; quien: string; admin: boolean; superadmin: boolean; cambiarRol: (r: Rol) => void; puedeEditar: (t: Tipo) => boolean; salir: () => void };
+export type Persona = { correo: string; nombre: string; cargo: string };
+
+type Ctx = {
+  quien: string; correo: string; acceso: Acceso; superadmin: boolean;
+  viendoComo: { correo: string; nombre: string } | null;
+  personas: Persona[];        // solo para superadmins ("ver como")
+  solicitudes: number;        // solicitudes de acceso sin responder (superadmins)
+  puede: (p: Permiso) => boolean;
+  puedeEditar: (t: Tipo) => boolean;
+  tiposEdita: Tipo[];
+  tipoInicial: Tipo | "Todos";
+  verComo: (correo: string | null) => void;
+  salir: () => void;
+};
 const Sesion = createContext<Ctx | null>(null);
 
-export function ProveedorSesion({ rolInicial, nombre, admin, superadmin = false, children }: { rolInicial: Rol; nombre: string; admin: boolean; superadmin?: boolean; children: React.ReactNode }) {
-  const [rol, setRol] = useState<Rol>(rolInicial);
-  const cambiarRol = useCallback((r: Rol) => {
-    document.cookie = `rol=${r}; path=/; max-age=31536000; samesite=lax`;
-    setRol(r);
+export function ProveedorSesion({ nombre, correo, acceso, superadmin, viendoComo, personas, solicitudes, children }: {
+  nombre: string; correo: string; acceso: Acceso; superadmin: boolean; viendoComo: Ctx["viendoComo"]; personas: Persona[]; solicitudes: number;
+  children: React.ReactNode;
+}) {
+  const verComo = useCallback((c: string | null) => {
+    document.cookie = c ? `como=${encodeURIComponent(c)}; path=/; max-age=86400; samesite=lax` : "como=; path=/; max-age=0";
+    location.href = "/";
   }, []);
-  const puedeEditar = useCallback((t: Tipo) => ROLES[rol].edita.includes(t), [rol]);
   const salir = useCallback(async () => { await fetch("/api/salir", { method: "POST" }); location.href = "/entrar"; }, []);
-  return <Sesion.Provider value={{ rol, quien: nombre || ROLES[rol].nombre, admin, superadmin, cambiarRol, puedeEditar, salir }}>{children}</Sesion.Provider>;
+  const valor = useMemo<Ctx>(() => {
+    const edita = tiposQueEdita(acceso);
+    return {
+      quien: nombre, correo, acceso, superadmin, viendoComo, personas, solicitudes,
+      puede: (p) => puedeAcceso(acceso, p),
+      puedeEditar: (t) => edita.includes(t),
+      tiposEdita: edita, tipoInicial: tipoInicial(acceso), verComo, salir,
+    };
+  }, [nombre, correo, acceso, superadmin, viendoComo, personas, solicitudes, verComo, salir]);
+  return <Sesion.Provider value={valor}>{children}</Sesion.Provider>;
 }
 
 export function useSesion() {

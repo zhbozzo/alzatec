@@ -1,5 +1,7 @@
 import Hoy from "@/components/Hoy";
+import { exigir } from "@/lib/guardia";
 
-export default function PaginaHoy() {
+export default async function Pagina() {
+  await exigir("hoy");
   return <Hoy />;
 }

@@ -19,6 +19,7 @@ function useLeer<T>(url: string, inicial: T) {
     });
   }, []);
   const leer = useCallback(async () => {
+    if (!url) { setCargando(false); return; }
     try {
       const r = await fetch(url, { cache: "no-store" });
       if (r.ok && vigente.current === url) {
@@ -63,8 +64,9 @@ export function useCamiones(desde: string, hasta: string) {
   return { camiones: datos, cargando, cambiar, crear, leer };
 }
 
-export function usePendientes() {
-  const { datos, setDatos, cargando } = useLeer<Pendiente[]>(`/api/pendientes`, VACIO_P);
+/** usar = false: no lee (p. ej. el contador del menú para quien no tiene la vista Pendientes). */
+export function usePendientes(usar = true) {
+  const { datos, setDatos, cargando } = useLeer<Pendiente[]>(usar ? `/api/pendientes` : "", VACIO_P);
   const cambiar = useCallback(async (id: string, cambios: Partial<Pendiente>) => {
     setDatos((ps) => ps.map((p) => (p.id === id ? { ...p, ...cambios } : p)));
     const r = await fetch(`/api/pendientes/${id}`, { method: "PATCH", body: JSON.stringify(cambios) });

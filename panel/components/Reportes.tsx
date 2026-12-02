@@ -27,10 +27,10 @@ function metricas(cs: Camion[], hoy: string) {
 
 export default function Reportes() {
   const VENDEDORES = useVendedores();
-  const { rol } = useSesion();
+  const { tipoInicial } = useSesion();
   const hoy = hoyChile();
   const [mes, setMes] = useState(hoy.slice(0, 7));
-  const [tipo, setTipo] = useState<Tipo | "Todos">(rol === "devoluciones" ? "Devolución" : "Despacho");
+  const [tipo, setTipo] = useState<Tipo | "Todos">(tipoInicial);
   const anterior = sumarMeses(mes, -1);
   const { camiones, cargando } = useCamiones(`${anterior}-01`, finDeMes(mes));
   const filtrar = (cs: Camion[]) => cs.filter((c) => activo(c) && (tipo === "Todos" || c.tipo === tipo));

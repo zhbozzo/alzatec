@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { quien } from "@/lib/quien";
-import { ROLES } from "@/lib/tipos";
+import { inicioDe } from "@/lib/permisos";
 
 export default async function Inicio() {
-  redirect(ROLES[(await quien()).rol].inicio);
+  const q = await quien();
+  if (q.fuera) redirect("/entrar?fuera=1");
+  redirect(inicioDe(q.acceso));
 }

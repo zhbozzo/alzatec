@@ -50,18 +50,14 @@ export type Pendiente = {
 
 export type Correo = { fecha: string; de: string; para: string; cc: string; asunto: string; adjuntos: string; texto: string };
 
-export type Rol = "bodega" | "despachos" | "devoluciones" | "gerencia" | "admin";
-export type Usuario = { nombre: string; correo: string; rol: Rol; super?: boolean };
-/** Comercial (vendedor de la pizarra de Pato). El clasificador lo reconoce en los correos por su correo. */
+/** Quién entra al panel (colección "usuarios", id = correo). Los permisos y "super" los marcan los superadministradores
+ *  en Equipo; "cargo" es solo una etiqueta (Bodega, Despachos…). La huella de la clave nunca sale del servidor. */
+export type Usuario = { nombre: string; correo: string; cargo: string; permisos: string[]; super: boolean; tieneClave?: boolean };
+/** Alguien que pidió entrar con un correo que nadie había autorizado. */
+export type Solicitud = { correo: string; nombre: string; mensaje: string; fecha: string };
+/** Comercial (vendedor de la pizarra de bodega). El clasificador lo reconoce en los correos por su correo. */
 export type Comercial = { codigo: string; nombre: string; correo: string };
 
-export const ROLES: Record<Rol, { nombre: string; tipo: Tipo | "Todos"; inicio: string; edita: Tipo[] }> = {
-  bodega: { nombre: "Bodega", tipo: "Despacho", inicio: "/pizarra", edita: ["Despacho", "Devolución"] },
-  despachos: { nombre: "Despachos", tipo: "Despacho", inicio: "/pendientes", edita: ["Despacho"] },
-  devoluciones: { nombre: "Devoluciones", tipo: "Devolución", inicio: "/pendientes", edita: ["Devolución"] },
-  gerencia: { nombre: "Gerencia", tipo: "Todos", inicio: "/reportes", edita: [] },
-  admin: { nombre: "Administración", tipo: "Todos", inicio: "/pizarra", edita: ["Despacho", "Devolución"] },
-};
 
 export const FALTA: Record<string, string> = {
   fecha_hora: "Falta fecha",

@@ -1,20 +1,17 @@
-import { createHash } from "crypto";
 import { NextResponse } from "next/server";
-import { leerUsuario, revisarCodigo } from "@/lib/repo";
-import { COOKIE, DURACION, firmar } from "@/lib/sesion";
-import { ROLES, type Rol } from "@/lib/tipos";
+import { cambiarDatosDeEntrada, leerUsuarioDoc, revisarCodigo } from "@/lib/repo";
+import { huellaDeClave, problemaDeClave } from "@/lib/clave";
+import { conSesion, huellaCodigo } from "@/lib/entrada";
 
-/** Paso 2: revisa el código y deja la sesión abierta por 30 días. */
+/** Paso 2 (primera vez u "olvidé mi clave"): el código que llegó por correo + la clave nueva. */
 export async function POST(req: Request) {
-  const { correo, codigo } = (await req.json()) as { correo?: string; codigo?: string };
+  const { correo, codigo, clave } = (await req.json()) as { correo?: string; codigo?: string; clave?: string };
   const c = (correo || "").trim().toLowerCase();
-  const secreto = process.env.SESSION_SECRET!;
-  const ok = c && /^\d{6}$/.test(codigo || "") && await revisarCodigo(c, createHash("sha256").update(`${c}:${codigo}:${secreto}`).digest("hex"));
-  const u = ok ? await leerUsuario(c) : null;
+  const problema = problemaDeClave(clave || "");
+  if (problema) return NextResponse.json({ error: problema }, { status: 400 });
+  const ok = /^\d{6}$/.test(codigo || "") && await revisarCodigo(c, huellaCodigo(c, codigo!));
+  const u = ok ? await leerUsuarioDoc(c) : null;
   if (!u) return NextResponse.json({ error: "El código no es válido o venció. Pide otro." }, { status: 400 });
-  const r = NextResponse.json({ ok: true, inicio: ROLES[u.rol as Rol]?.inicio || "/pizarra" });
-  r.cookies.set(COOKIE, await firmar({ correo: c, nombre: u.nombre, rol: u.rol }, secreto),
-    { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: DURACION });
-  r.cookies.delete("rol");
-  return r;
+  await cambiarDatosDeEntrada(c, { clave: await huellaDeClave(clave!), fallos: 0, bloqueadoHasta: 0 });
+  return conSesion(c, u.nombre);
 }

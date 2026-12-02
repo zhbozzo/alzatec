@@ -1,5 +1,7 @@
 import Reportes from "@/components/Reportes";
+import { exigir } from "@/lib/guardia";
 
-export default function PaginaReportes() {
+export default async function Pagina() {
+  await exigir("reportes");
   return <Reportes />;
 }

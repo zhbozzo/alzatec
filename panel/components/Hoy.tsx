@@ -11,18 +11,19 @@ import { useSesion } from "./Sesion";
 import { ACENTO, ESTILO, EstadoChip, FamiliaChip, TipoChip, Vacio, VendedorChip, toneladas, Esqueleto, TarjetasCargando } from "./ui";
 import { hoyChile, largo } from "@/lib/fechas";
 import { activo } from "@/lib/rampa";
-import { ROLES, type Camion } from "@/lib/tipos";
+import type { Camion } from "@/lib/tipos";
 
 /** Lo de hoy, en grande, para marcar desde el celular en bodega. */
 export default function Hoy() {
-  const { rol, puedeEditar } = useSesion();
+  const { puede, puedeEditar, tiposEdita } = useSesion();
   const hoy = hoyChile();
   const { camiones, cambiar, crear, cargando } = useCamiones(hoy, hoy);
   const [abierto, setAbierto] = useState<Camion | null>(null);
   const [editar, setEditar] = useState<Camion | null>(null);
   const [correo, setCorreo] = useState<string | null>(null);
-  const tipo = ROLES[rol].tipo;
-  const lista = camiones.filter((c) => tipo === "Todos" || c.tipo === tipo || rol === "bodega")
+  // quien marca llegadas ve todo lo del día; quien agenda un solo tipo ve solo ese
+  const tipo = !puede("marcar") && tiposEdita.length === 1 ? tiposEdita[0] : "Todos";
+  const lista = camiones.filter((c) => tipo === "Todos" || c.tipo === tipo)
     .sort((a, b) => (a.hora || "99").localeCompare(b.hora || "99"));
   const vigentes = lista.filter(activo);
   const llegaron = vigentes.filter((c) => c.estado === "Llegó").length;
@@ -59,7 +60,7 @@ export default function Hoy() {
       <div className="grid gap-2.5 xl:grid-cols-2">
         <AnimatePresence initial={false}>
           {lista.map((c, i) => {
-            const edita = puedeEditar(c.tipo) && activo(c);
+            const edita = (puede("marcar") || puedeEditar(c.tipo)) && activo(c);
             return (
               <motion.div layout key={c.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
                 className={`relative overflow-hidden rounded-[18px] border shadow-[inset_0_1px_0_var(--g-filo),var(--g-sombra)] transition-colors ${ESTILO[c.estado].tarjeta}`}>
@@ -93,7 +94,7 @@ export default function Hoy() {
       <Cajon camion={(abierto && camiones.find((c) => c.id === abierto.id)) || null} cerrar={() => setAbierto(null)} cambiar={cambiar}
         verCorreo={setCorreo} editar={(c) => { setAbierto(null); setEditar(c); }} />
       <FormCamion abierto={!!editar} cerrar={() => setEditar(null)} titulo="Editar camión" inicial={editar || undefined}
-        tiposPermitidos={ROLES[rol].edita} otros={camiones}
+        tiposPermitidos={tiposEdita} otros={camiones}
         guardar={async (c) => { if (c.id) await cambiar(c.id, c); else await crear(c); setEditar(null); }} />
       <ModalCorreo uid={correo} cerrar={() => setCorreo(null)} />
     </div>

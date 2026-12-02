@@ -1,26 +1,21 @@
-import { createHash, randomInt } from "crypto";
+import { randomInt } from "crypto";
 import { NextResponse } from "next/server";
-import nodemailer from "nodemailer";
-import { guardarCodigo, leerUsuario } from "@/lib/repo";
+import { guardarCodigo, leerSolicitud, leerUsuarioDoc } from "@/lib/repo";
+import { enviarCorreo } from "@/lib/correo";
+import { huellaCodigo } from "@/lib/entrada";
 
-/** Paso 1: si el correo está autorizado, le manda un código de 6 dígitos desde agente@alzatec.com. */
+/** Paso 1 de la entrada: según el correo, pedir la clave, mandar un código (primera vez u "olvidé mi clave") o
+ *  ofrecer pedir acceso (si nadie lo ha autorizado). */
 export async function POST(req: Request) {
-  const { correo } = (await req.json()) as { correo?: string };
+  const { correo, olvide } = (await req.json()) as { correo?: string; olvide?: boolean };
   const c = (correo || "").trim().toLowerCase();
-  const u = c ? await leerUsuario(c) : null;
-  if (u) {
-    const codigo = String(randomInt(0, 1_000_000)).padStart(6, "0");
-    await guardarCodigo(c, createHash("sha256").update(`${c}:${codigo}:${process.env.SESSION_SECRET}`).digest("hex"));
-    const smtp = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || "mail.alzatec.com", port: Number(process.env.SMTP_PORT || 465), secure: true,
-      auth: { user: process.env.SMTP_USER || "agente@alzatec.com", pass: process.env.SMTP_PASS },
-    });
-    await smtp.sendMail({
-      from: `"Agenda de camiones" <${process.env.SMTP_USER || "agente@alzatec.com"}>`, to: c,
-      subject: `${codigo} es tu código para la agenda de camiones`,
-      text: `Hola ${u.nombre},\n\nTu código para entrar a la agenda de camiones es: ${codigo}\n\nVence en 10 minutos. Si no lo pediste, ignora este correo.\n`,
-    });
-  }
-  // la misma respuesta haya o no usuario, para no revelar qué correos existen
-  return NextResponse.json({ ok: true });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) return NextResponse.json({ error: "Escribe un correo válido" }, { status: 400 });
+  const u = await leerUsuarioDoc(c);
+  if (!u) return NextResponse.json({ paso: "solicitud", yaPedida: !!(await leerSolicitud(c)) });
+  if (u.clave && !olvide) return NextResponse.json({ paso: "clave", nombre: u.nombre });
+  const codigo = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  await guardarCodigo(c, huellaCodigo(c, codigo));
+  await enviarCorreo(c, `${codigo} es tu código para la agenda de camiones`,
+    `Hola ${u.nombre},\n\nTu código para ${u.clave ? "crear una clave nueva" : "entrar por primera vez y crear tu clave"} en la agenda de camiones es: ${codigo}\n\nVence en 10 minutos. Si no lo pediste, ignora este correo.\n`);
+  return NextResponse.json({ paso: "codigo", nueva: !u.clave, nombre: u.nombre });
 }
