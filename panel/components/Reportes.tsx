@@ -36,7 +36,15 @@ export default function Reportes() {
   const filtrar = (cs: Camion[]) => cs.filter((c) => activo(c) && (tipo === "Todos" || c.tipo === tipo));
   const lista = useMemo(() => filtrar(camiones.filter((c) => c.fecha.startsWith(mes))), [camiones, mes, tipo]); // eslint-disable-line react-hooks/exhaustive-deps
   const previa = useMemo(() => filtrar(camiones.filter((c) => c.fecha.startsWith(anterior))), [camiones, anterior, tipo]); // eslint-disable-line react-hooks/exhaustive-deps
-  const m = metricas(lista, hoy), p = metricas(previa, hoy);
+  // Mes en curso: las cifras van hasta hoy y se comparan con los mismos días del mes anterior (1–2 dic vs 1–2 nov);
+  // lo agendado para el resto del mes se muestra aparte. Un mes cerrado se compara completo con el anterior.
+  const enCurso = mes === hoy.slice(0, 7);
+  const dia = enCurso ? hoy.slice(8, 10) : "31";
+  const hastaHoy = (cs: Camion[]) => cs.filter((c) => c.fecha.slice(8, 10) <= dia);
+  const m = metricas(hastaHoy(lista), hoy), p = metricas(hastaHoy(previa), hoy);
+  const resto = enCurso ? lista.filter((c) => c.fecha.slice(8, 10) > dia) : [];
+  const mesAnt = nombreMes(anterior).split(" ")[0];
+  const contra = enCurso ? `vs 1–${Number(dia)} ${mesAnt.slice(0, 3)}` : `vs ${mesAnt}`;
 
   const dias = useMemo(() => {
     const out: string[] = [];
@@ -75,10 +83,10 @@ export default function Reportes() {
       </Encabezado>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Cifra cargando={cargando} i={0} titulo="Camiones" valor={m.camiones} delta={pct(m.camiones - p.camiones, p.camiones)} unidadDelta="%" serie={porDia.map((cs) => cs.length)} detalle={`vs ${nombreMes(anterior).split(" ")[0]}`} />
-        <Cifra cargando={cargando} i={1} titulo="Toneladas" valor={m.ton} decimales={1} sufijo=" t" delta={pct(m.ton - p.ton, p.ton)} unidadDelta="%" serie={porDia.map(suma)} detalle={`vs ${nombreMes(anterior).split(" ")[0]}`} />
-        <Cifra cargando={cargando} i={2} titulo="No asistieron" valor={m.noAsiste} sufijo="%" delta={m.noAsiste - p.noAsiste} unidadDelta=" pts" serie={porDia.map((cs) => cs.filter((c) => c.estado === "No llegó").length)} detalle={`${m.nNoAsiste} de ${m.pasados} con fecha pasada`} />
-        <Cifra cargando={cargando} i={3} titulo="Sin hora" valor={m.sinHora} sufijo="%" delta={m.sinHora - p.sinHora} unidadDelta=" pts" serie={porDia.map((cs) => cs.filter((c) => !c.hora).length)} detalle={`${m.nSinHora} camiones sin hora fija`} />
+        <Cifra cargando={cargando} i={0} titulo={enCurso ? "Camiones hasta hoy" : "Camiones"} valor={m.camiones} delta={pct(m.camiones - p.camiones, p.camiones)} unidadDelta="%" serie={porDia.map((cs) => cs.length)} detalle={`${contra}${resto.length ? ` · ${resto.length} más agendados` : ""}`} />
+        <Cifra cargando={cargando} i={1} titulo={enCurso ? "Toneladas hasta hoy" : "Toneladas"} valor={m.ton} decimales={1} sufijo=" t" delta={pct(m.ton - p.ton, p.ton)} unidadDelta="%" serie={porDia.map(suma)} detalle={`${contra}${resto.length ? ` · ${toneladas(suma(resto))} más agendadas` : ""}`} />
+        <Cifra cargando={cargando} i={2} titulo="No asistieron" valor={m.noAsiste} sufijo="%" delta={m.noAsiste - p.noAsiste} unidadDelta=" pts" serie={porDia.map((cs) => cs.filter((c) => c.estado === "No llegó").length)} detalle={`${m.nNoAsiste} de ${m.pasados} · ${contra}`} />
+        <Cifra cargando={cargando} i={3} titulo="Sin hora" valor={m.sinHora} sufijo="%" delta={m.sinHora - p.sinHora} unidadDelta=" pts" serie={porDia.map((cs) => cs.filter((c) => !c.hora).length)} detalle={`${m.nSinHora} sin hora fija · ${contra}`} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">

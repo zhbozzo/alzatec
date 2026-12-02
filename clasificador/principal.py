@@ -344,6 +344,7 @@ def _al_panel(cfg, buzon, enviar, correo, decision, uid):
             registrar(evento="panel", uid=uid, accion=resultado, pendientes_cerrados=cerrados)
         elif decision.categoria == "pendiente":
             p.abrir_pendiente(correo, decision, uid, claves)
+            agenda.guardar_correos(p, [(correo, uid)])  # para "Ver correo" en Pendientes
             n = agenda.marcar_cambio(p, correo, decision, uid, claves) if "cambio_o_anulacion" in (decision.resultado.get("falta") or []) else 0
             registrar(evento="panel", uid=uid, accion="pendiente", filas_revisar=n)
     except Exception as e:
@@ -427,6 +428,23 @@ def correos_faltantes(cfg, buzon, lote=10):
         planilla.agregar_correos(filas)
         total += len(filas)
     registrar(evento="agenda", accion="correos_guardados", cantidad=total)
+
+
+def correos_al_panel(buzon, uids, lote=10):
+    """Copia en el panel (colección correos) los correos de estos UID, para "Ver correo". De a poco, sin imágenes."""
+    p, filas, total = _panel(), [], 0
+    for u in uids:
+        try:
+            filas.append(agenda.fila_correo(leer(buzon.leer(int(u)), 0), int(u)))
+        except Exception as e:
+            registrar(evento="panel", uid=u, accion="correo_no_leido", error=f"{type(e).__name__}: {e}")
+        if len(filas) >= lote:
+            p.agregar_correos(filas)
+            total, filas = total + len(filas), []
+    if filas:
+        p.agregar_correos(filas)
+        total += len(filas)
+    registrar(evento="panel", accion="correos_guardados", cantidad=total)
 
 
 def _reagendamientos(cfg, buzon, enviar):
@@ -564,6 +582,9 @@ def main(argv=None):
             return
         elif accion == "agenda_correos":  # copia en la pestaña Correos los correos de la Agenda que falten
             correos_faltantes(cfg, buzon)
+            return
+        elif accion == "panel_correos":  # panel_correos,UID,UID,…: copia esos correos en el panel ("Ver correo")
+            correos_al_panel(buzon, [u for u in argv[1:] if u.strip().isdigit()])
             return
         elif accion == "agenda_ver":  # solo lectura: hojas, filas por estado, últimas filas y vistas
             registrar(evento="agenda_ver", **agenda.ver(_planilla(cfg)))
