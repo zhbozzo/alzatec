@@ -35,6 +35,7 @@ class Config:
     })
     # Agenda de camiones en Google Sheets (vacío = sin agenda) y a quién copiar el aviso de reagendamiento
     agenda_id: str = ""
+    panel: bool = False  # PANEL=1: también escribe en la base del panel de agenda (Firestore)
     reagendar_cc: dict = field(default_factory=lambda: {
         "Despacho": "asistentetecnico@alzatec.com",
         "Devolución": "devoluciones@alzatec.com",
@@ -86,6 +87,7 @@ class Config:
         c.max_imagenes = int(_env("MAX_IMAGENES", c.max_imagenes))
         c.desde = _env("DESDE", c.desde)
         c.agenda_id = _env("AGENDA_ID", c.agenda_id)
+        c.panel = _env("PANEL", "") in ("1", "si", "true")
         return c
 
     def destino(self, categoria):

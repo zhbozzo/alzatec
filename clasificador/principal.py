@@ -6,7 +6,7 @@ import sys
 import time
 from email import message_from_bytes, policy
 
-from . import agenda, memoria, modelos
+from . import agenda, memoria, modelos, panel
 from .buzon import CLASIFICADO, DUPLICADO, NO_APLICA, RESUMIDO
 from .modelos import ErrorServicio
 from .correo import Correo, leer
@@ -157,6 +157,15 @@ def corregir(cfg, buzon, principal, enviar, uid, ahora, antes, nota=""):
                     agenda.guardar_correos(_planilla(cfg), [(correo, uid)])
         except Exception as e:
             _agenda_fallida(cfg, buzon, enviar, e, "corregir")
+    if cfg.panel:
+        try:
+            if antes in agenda.TIPOS and antes != ahora:
+                agenda.anular_uid(_panel(), uid, f"corregido: ahora es {ETIQUETAS[ahora]}", agenda.TIPOS[antes])
+            if ahora in agenda.TIPOS:
+                if agenda.registrar_acordado(_panel(), correo, decision, uid, _claves_agenda(correo)) != "agenda_diaria":
+                    agenda.guardar_correos(_panel(), [(correo, uid)])
+        except Exception as e:
+            _panel_fallido(cfg, buzon, enviar, e, "corregir")
     registrar(evento="correccion", uid=uid, asunto=correo.asunto[:200], antes=antes, ahora=ahora,
               destino=destino, aviso_a=destino_antes, nota=nota[:300])
 
@@ -269,6 +278,7 @@ def procesar(cfg, buzon, principal, verificador, enviar):
         if destino:
             _recordar(buzon, correo, decision, uid)
             _a_la_agenda(cfg, buzon, enviar, correo, decision, uid)
+            _al_panel(cfg, buzon, enviar, correo, decision, uid)
 
         costos = [costo(u) for u in decision.usos]
         registrar(
@@ -301,6 +311,43 @@ def _planilla(cfg):
     if cfg.agenda_id not in _planillas:
         _planillas[cfg.agenda_id] = agenda.Planilla(cfg.agenda_id)
     return _planillas[cfg.agenda_id]
+
+
+def _panel():
+    if "panel" not in _planillas:
+        _planillas["panel"] = panel.PanelFirestore()
+    return _planillas["panel"]
+
+
+def _panel_fallido(cfg, buzon, enviar, e, accion):
+    registrar(evento="panel_fallido", severity="WARNING", accion=accion, error=f"{type(e).__name__}: {e}")
+    try:
+        avisar(cfg, buzon, enviar, "panel", "No se pudo escribir en el panel de agenda",
+               "Revisar que la cuenta clasificador@alzatec.iam.gserviceaccount.com tenga el rol Cloud Datastore User "
+               "en el proyecto alzatec. Los correos se siguen reenviando y la planilla sigue igual.",
+               f"{type(e).__name__}: {e}", accion, pie="Este aviso no se repite por 3 horas.")
+    except Exception:
+        pass
+
+
+def _al_panel(cfg, buzon, enviar, correo, decision, uid):
+    """Lo mismo que la planilla, en la base del panel; además abre y cierra los pendientes por confirmar."""
+    if not cfg.panel:
+        return
+    try:
+        p, claves = _panel(), _claves_agenda(correo)
+        if decision.categoria in agenda.TIPOS:
+            resultado = agenda.registrar_acordado(p, correo, decision, uid, claves)
+            if resultado != "agenda_diaria":
+                agenda.guardar_correos(p, [(correo, uid)])
+            cerrados = p.cerrar_pendientes(claves, uid)
+            registrar(evento="panel", uid=uid, accion=resultado, pendientes_cerrados=cerrados)
+        elif decision.categoria == "pendiente":
+            p.abrir_pendiente(correo, decision, uid, claves)
+            n = agenda.marcar_cambio(p, correo, decision, uid, claves) if "cambio_o_anulacion" in (decision.resultado.get("falta") or []) else 0
+            registrar(evento="panel", uid=uid, accion="pendiente", filas_revisar=n)
+    except Exception as e:
+        _panel_fallido(cfg, buzon, enviar, e, "agregar")
 
 
 def _claves_agenda(correo):
@@ -383,11 +430,16 @@ def correos_faltantes(cfg, buzon, lote=10):
 
 
 def _reagendamientos(cfg, buzon, enviar):
-    """Lo que bodega marcó "No llegó" en la agenda vuelve a pendientes con [REAGENDAMIENTO]."""
-    if not cfg.agenda_id:
-        return
+    """Lo que bodega marcó "No llegó" en la agenda (o en el panel) vuelve a pendientes con [REAGENDAMIENTO]."""
+    if cfg.agenda_id:
+        _reagendar(cfg, buzon, enviar, lambda: _planilla(cfg), _agenda_fallida, "planilla")
+    if cfg.panel:
+        _reagendar(cfg, buzon, enviar, _panel, _panel_fallido, "panel")
+
+
+def _reagendar(cfg, buzon, enviar, abrir, fallido, donde):
     try:
-        planilla = _planilla(cfg)
+        planilla = abrir()
         for n, fila in agenda.no_llegaron(planilla):
             if not agenda.reservar_aviso(planilla, n, fila):
                 continue
@@ -402,9 +454,9 @@ def _reagendamientos(cfg, buzon, enviar):
                 agenda.soltar_aviso(planilla, n, fila)
                 raise
             agenda.marcar_avisado(planilla, n, fila)
-            registrar(evento="reagendamiento", fila=n, uid=fila[agenda.COL["UID"]], tipo=fila[agenda.COL["Tipo"]])
+            registrar(evento="reagendamiento", donde=donde, fila=n, uid=fila[agenda.COL["UID"]], tipo=fila[agenda.COL["Tipo"]])
     except Exception as e:
-        _agenda_fallida(cfg, buzon, enviar, e, "reagendar")
+        fallido(cfg, buzon, enviar, e, "reagendar")
 
 
 def resumen_diario(cfg, buzon, enviar):

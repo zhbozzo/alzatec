@@ -12,12 +12,15 @@ Diseño: el sistema "vidrio" del panel de Duemint (`duemint-ops/templates-duemin
 - **Pendientes** (Andrea despachos, Javier devoluciones): lo que el cliente pidió y nadie confirmó; "Agendar" crea el camión y cierra el pendiente; "Cerrar" pide el motivo.
 - **Reportes**: lo de la reunión comercial de Pato: no asiste y sin hora por vendedor, toneladas por semana y familia.
 
-## Datos
-- Por ahora `panel/datos-demo/datos.json` (no va al repositorio), armado con `panel/herramientas/unir_datos.py` desde la Agenda exportada, la pizarra de Pato y los eventos `clasificado` de Cloud Logging. Los cambios quedan en memoria.
-- Toda lectura y escritura pasa por `panel/lib/repo.ts`, para cambiar a la base de datos en un solo lugar.
+## Datos (desde el 2-dic)
+- **Base Firestore** `(default)` del proyecto `alzatec`, en southamerica-west1, plan gratis. Colecciones: `camiones`, `pendientes`, `correos` (copias para "Ver correo"), `usuarios` (quién entra y con qué perfil), `codigos` (códigos de entrada, solo su huella) y `config`.
+- Se cargó con `panel/herramientas/unir_datos.py` (agenda exportada + pizarra de Pato desde julio + eventos `clasificado`) y `panel/herramientas/cargar_firestore.py`: 1.150 camiones, 270 pendientes, 393 correos. Los 163 que ya estaban en "No llegó" quedaron con `aviso` lleno para que no se avisen de nuevo.
+- Cuentas: `panel-agenda` (la usa el panel; su llave está en el secreto `panel-sa-key`), `clasificador` y `claude-operador` con `roles/datastore.user`. A `claude-operador` se le dieron además (2-dic) Cloud Datastore Owner, Service Account Admin, Service Account Key Admin, Project IAM Admin y Secret Manager Admin, para crear todo esto.
+- El panel lee y escribe en `panel/lib/repo.ts` (con `PANEL_SA_KEY`; sin ella usa `datos-demo/datos.json`, que no va al repositorio). Usa el transporte web de Firestore (`preferRest`) y la librería fuera del paquete de Next (`serverExternalPackages`); sin transacciones: escritura condicionada a que nadie haya escrito entremedio.
+- **El clasificador** (`clasificador/panel.py`, con `PANEL=1` en el job): `PanelFirestore` tiene la misma forma que la planilla, así que `registrar_acordado`, `marcar_cambio`, `anular_uid` y los avisos de "No llegó" funcionan igual en el panel. Además abre un pendiente por cada pendiente reenviado y lo cierra cuando llega el acordado del mismo hilo o cotización. Si llega por correo un camión que ya estaba anotado a mano ese día (misma cotización o cliente), lo une con ese en vez de duplicarlo. Lee solo los últimos 60 días.
+
+## Entrada
+- Correo autorizado (colección `usuarios`: Pato bodega, Andrea despachos, Javier devoluciones, gerencia, Lorenzo admin) + código de 6 dígitos enviado desde agente@ (SMTP de mail.alzatec.com), válido 10 minutos y 5 intentos. Sesión firmada en una cookie por 30 días (`SESSION_SECRET`). Sin `SESSION_SECRET` el panel queda abierto en modo demo. Lorenzo (admin) puede "ver como" otro perfil.
 
 ## Falta
-1. **Base de datos**: Firestore en `alzatec` (southamerica-west1). Crearla quedó bloqueado hasta que el usuario lo autorice.
-2. **Vercel**: falta el token (secreto de red `api.vercel.com`, `Authorization: Bearer …`).
-3. **Entrada**: correo de Alzatec + código de 6 dígitos enviado desde agente@ (sin contraseñas). Hoy hay un selector "Ver como" de demo.
-4. **Clasificador**: escribir también en la base (acordados y pendientes) y leer de ahí los "No llegó" para avisar.
+- **Vercel**: falta el token (secreto de red `api.vercel.com`, `Authorization: Bearer …`). Variables del proyecto: `PANEL_SA_KEY` (del secreto `panel-sa-key`), `SESSION_SECRET` (al azar), `SMTP_PASS` (del secreto `agente-pw`); se copian sin mostrarlas.

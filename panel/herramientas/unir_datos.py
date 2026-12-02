@@ -170,6 +170,11 @@ for k, es in grupos.items():
     })
 print("pendientes últimos 21 días:", len(pendientes), "| abiertos:", sum(p["estado"] == "abierto" for p in pendientes))
 
+# lo que ya estaba en "No llegó" al cargar no se vuelve a avisar (el clasificador avisa solo si "aviso" está vacío)
+for c in camiones:
+    if c["estado"] == "No llegó" and not c.get("aviso"):
+        c["aviso"] = "ya estaba al cargar el panel (no se avisa)"
+
 json.dump({"generado": HOY, "camiones": camiones, "pendientes": pendientes, "correos": correos,
            "vendedores": VENDEDORES, "familias": FAMILIAS}, open(f"{SALIDA}/datos.json", "w"), ensure_ascii=False)
 print("listo", f"{SALIDA}/datos.json")

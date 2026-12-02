@@ -27,6 +27,7 @@ export type Camion = {
   uid: string;
   hilo: string;
   origen: string; // correo, pizarra, correo+pizarra, manual
+  aviso?: string; // lo anota el clasificador al avisar "No llegó"
   historial: Nota[];
 };
 
@@ -49,7 +50,7 @@ export type Pendiente = {
 
 export type Correo = { fecha: string; de: string; para: string; cc: string; asunto: string; adjuntos: string; texto: string };
 
-export type Rol = "bodega" | "despachos" | "devoluciones" | "gerencia";
+export type Rol = "bodega" | "despachos" | "devoluciones" | "gerencia" | "admin";
 export type Usuario = { nombre: string; correo: string; rol: Rol };
 
 export const ROLES: Record<Rol, { nombre: string; quien: string; tipo: Tipo | "Todos"; inicio: string; edita: Tipo[] }> = {
@@ -57,6 +58,7 @@ export const ROLES: Record<Rol, { nombre: string; quien: string; tipo: Tipo | "T
   despachos: { nombre: "Despachos", quien: "Andrea", tipo: "Despacho", inicio: "/pendientes", edita: ["Despacho"] },
   devoluciones: { nombre: "Devoluciones", quien: "Javier", tipo: "Devolución", inicio: "/pendientes", edita: ["Devolución"] },
   gerencia: { nombre: "Gerencia", quien: "Gerencia", tipo: "Todos", inicio: "/reportes", edita: [] },
+  admin: { nombre: "Administración", quien: "Lorenzo", tipo: "Todos", inicio: "/pizarra", edita: ["Despacho", "Devolución"] },
 };
 
 export const FALTA: Record<string, string> = {
