@@ -88,3 +88,10 @@ export function TarjetasCargando({ n = 4, alto = "h-[92px]", columnas = "xl:grid
     </div>
   );
 }
+
+/** Lo que anotó un comercial y todavía no confirmó quien agenda ni un correo: otro color. */
+export const deComercial = (c: { origen?: string }) => c.origen === "comercial";
+export const ESTILO_COMERCIAL = "!border-violet-400/60 !bg-violet-400/[0.13] dark:!bg-violet-400/[0.16]";
+export function ComercialChip() {
+  return <span className="chip bg-violet-500/[0.16] text-violet-700 dark:text-violet-300">comercial</span>;
+}

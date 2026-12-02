@@ -26,14 +26,14 @@ const ahora = () =>
 const CAMPOS: (keyof Camion)[] = ["fecha", "hora", "bloques", "tipo", "cliente", "obra", "cotizacion", "oc", "vendedor",
   "familia", "toneladas", "camion", "estado", "nota"];
 
-function nuevoCamion(nuevo: Partial<Camion>, quien: string): Camion {
+function nuevoCamion(nuevo: Partial<Camion>, quien: string, extra: { origen?: string; creadoPor?: string } = {}): Camion {
   const c: Camion = {
     id: `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     fecha: "", hora: "", horaTexto: "", bloques: 1, tipo: "Despacho", cliente: "", obra: "", cotizacion: "", oc: "",
     vendedor: "", familia: "", toneladas: null, camion: "", estado: "Agendado", nota: "", resumen: "", correo: "", uid: "",
-    hilo: "", origen: "manual", aviso: "",
+    hilo: "", origen: extra.origen || "manual", creadoPor: extra.creadoPor || "", aviso: "",
     ...Object.fromEntries(CAMPOS.filter((k) => k in nuevo).map((k) => [k, nuevo[k]])),
-    historial: [{ t: ahora(), quien, texto: "agregado a mano en el panel" }],
+    historial: [{ t: ahora(), quien, texto: extra.origen === "comercial" ? "anotado por el comercial (falta que lo confirme quien agenda o un correo)" : "agregado a mano en el panel" }],
   } as Camion;
   c.horaTexto = c.hora || "sin hora";
   return c;
@@ -66,8 +66,8 @@ export async function leerCamion(id: string): Promise<Camion | null> {
   return d.exists ? ({ ...(d.data() as Camion), id: d.id }) : null;
 }
 
-export async function crearCamion(nuevo: Partial<Camion>, quien: string): Promise<Camion> {
-  const c = nuevoCamion(nuevo, quien);
+export async function crearCamion(nuevo: Partial<Camion>, quien: string, extra: { origen?: string; creadoPor?: string } = {}): Promise<Camion> {
+  const c = nuevoCamion(nuevo, quien, extra);
   const db = base();
   if (!db) demo().camiones.push(c);
   else await db.collection("camiones").doc(c.id).set(c);

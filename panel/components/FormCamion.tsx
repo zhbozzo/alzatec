@@ -4,6 +4,7 @@ import { AlertTriangle } from "lucide-react";
 import { useVendedores } from "./datos";
 import { Modal } from "./ui";
 import Selector from "./Selector";
+import { useSesion } from "./Sesion";
 import { HORARIOS, activo, anchoDe, columnaDe } from "@/lib/rampa";
 import { FAMILIAS, type Camion, type Tipo } from "@/lib/tipos";
 
@@ -21,6 +22,7 @@ const vacio: Partial<Camion> = { tipo: "Despacho", fecha: "", hora: "", bloques:
 
 export default function FormCamion({ abierto, cerrar, inicial, titulo, tiposPermitidos, otros, guardar }: Props) {
   const VENDEDORES = useVendedores();
+  const { puedeEditar, puede } = useSesion();
   const [c, setC] = useState<Partial<Camion>>({ ...vacio, ...inicial });
   const [guardando, setGuardando] = useState(false);
   useEffect(() => { if (abierto) setC({ ...vacio, tipo: tiposPermitidos[0], ...inicial }); }, [abierto, inicial, tiposPermitidos]);
@@ -43,6 +45,11 @@ export default function FormCamion({ abierto, cerrar, inicial, titulo, tiposPerm
   return (
     <Modal abierto={abierto} cerrar={cerrar} titulo={titulo}>
       <form onSubmit={enviar} className="grid grid-cols-2 gap-3">
+        {!puedeEditar((c.tipo || "Despacho") as Tipo) && puede("comercial") && (
+          <p className="col-span-2 rounded-xl border border-violet-400/40 bg-violet-400/[0.1] p-3 text-[13px] text-tinta/75">
+            Lo que anotas sale de otro color en la agenda hasta que lo confirme quien agenda o llegue el correo del cliente.
+          </p>
+        )}
         <div className="col-span-2 flex gap-2">
           {(["Despacho", "Devolución"] as Tipo[]).map((t) => (
             <button type="button" key={t} disabled={!tiposPermitidos.includes(t)} onClick={() => pon("tipo", t)}

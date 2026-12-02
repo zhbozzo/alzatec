@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { crearCamion, listarCamiones } from "@/lib/repo";
+import { crearCamion, listarCamiones, listarComerciales } from "@/lib/repo";
 import { quien } from "@/lib/quien";
-import { tiposQueEdita } from "@/lib/permisos";
+import { anotaComoComercial, tiposQueAgrega } from "@/lib/permisos";
 import type { Camion } from "@/lib/tipos";
 
 export const dynamic = "force-dynamic";
@@ -14,11 +14,18 @@ export async function GET(req: Request) {
   return NextResponse.json(await listarCamiones(desde, hasta));
 }
 
+/** Agregar un camión. Si lo agrega un comercial (no agenda ese tipo), queda con origen "comercial" (otro color) y
+ *  con su código de vendedor si su correo está en la lista de comerciales. */
 export async function POST(req: Request) {
   const yo = await quien();
   const nuevo = (await req.json()) as Partial<Camion>;
-  if (yo.fuera || !tiposQueEdita(yo.acceso).includes(nuevo.tipo || "Despacho"))
+  const tipo = nuevo.tipo || "Despacho";
+  if (yo.fuera || !tiposQueAgrega(yo.acceso).includes(tipo))
     return NextResponse.json({ error: "No tienes permiso para agregar este tipo de camión" }, { status: 403 });
   if (!nuevo.fecha || !nuevo.cliente) return NextResponse.json({ error: "Falta la fecha o el cliente" }, { status: 400 });
-  return NextResponse.json(await crearCamion(nuevo, yo.nombre));
+  if (anotaComoComercial(yo.acceso, tipo)) {
+    const suyo = (await listarComerciales()).find((c) => c.correo && c.correo === yo.correo)?.codigo;
+    return NextResponse.json(await crearCamion({ ...nuevo, estado: "Agendado", vendedor: nuevo.vendedor || suyo || "" }, yo.nombre, { origen: "comercial", creadoPor: yo.correo }));
+  }
+  return NextResponse.json(await crearCamion(nuevo, yo.nombre, { creadoPor: yo.correo }));
 }

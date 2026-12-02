@@ -8,14 +8,14 @@ import FormCamion from "./FormCamion";
 import ModalCorreo from "./ModalCorreo";
 import { useCamiones } from "./datos";
 import { useSesion } from "./Sesion";
-import { ACENTO, ESTILO, EstadoChip, FamiliaChip, TipoChip, Vacio, VendedorChip, toneladas, Esqueleto, TarjetasCargando } from "./ui";
+import { ACENTO, ESTILO, EstadoChip, FamiliaChip, TipoChip, Vacio, VendedorChip, toneladas, Esqueleto, TarjetasCargando, deComercial, ESTILO_COMERCIAL, ComercialChip } from "./ui";
 import { hoyChile, largo } from "@/lib/fechas";
 import { activo } from "@/lib/rampa";
 import type { Camion } from "@/lib/tipos";
 
 /** Lo de hoy, en grande, para marcar desde el celular en bodega. */
 export default function Hoy() {
-  const { puede, puedeEditar, tiposEdita } = useSesion();
+  const { puede, puedeEditar, tiposEdita, tiposAgrega } = useSesion();
   const hoy = hoyChile();
   const { camiones, cambiar, crear, cargando } = useCamiones(hoy, hoy);
   const [abierto, setAbierto] = useState<Camion | null>(null);
@@ -63,7 +63,7 @@ export default function Hoy() {
             const edita = (puede("marcar") || puedeEditar(c.tipo)) && activo(c);
             return (
               <motion.div layout key={c.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
-                className={`relative overflow-hidden rounded-[18px] border shadow-[inset_0_1px_0_var(--g-filo),var(--g-sombra)] transition-colors ${ESTILO[c.estado].tarjeta}`}>
+                className={`relative overflow-hidden rounded-[18px] border shadow-[inset_0_1px_0_var(--g-filo),var(--g-sombra)] transition-colors ${ESTILO[c.estado].tarjeta} ${deComercial(c) && c.estado === "Agendado" ? ESTILO_COMERCIAL : ""}`}>
                 <span className={`absolute bottom-3 left-0 top-3 w-[3px] rounded-full ${ACENTO[c.tipo]}`} />
                 <div className="flex items-center gap-3 p-3 pl-4">
                   <button onClick={() => setAbierto(c)} className="min-w-0 flex-1 text-left">
@@ -71,6 +71,7 @@ export default function Hoy() {
                       <span className="cifra text-[17px] font-semibold">{c.hora || "—"}</span>
                       <TipoChip tipo={c.tipo} />
                       {c.estado !== "Agendado" && <EstadoChip estado={c.estado} />}
+                      {deComercial(c) && <ComercialChip />}
                     </div>
                     <div className={`truncate font-semibold ${ESTILO[c.estado].texto}`}>{c.cliente} <span className="font-normal text-tinta/55">· {c.obra}</span></div>
                     <div className="mt-0.5 flex items-center gap-1.5 text-xs text-tinta/60">
@@ -94,7 +95,7 @@ export default function Hoy() {
       <Cajon camion={(abierto && camiones.find((c) => c.id === abierto.id)) || null} cerrar={() => setAbierto(null)} cambiar={cambiar}
         verCorreo={setCorreo} editar={(c) => { setAbierto(null); setEditar(c); }} />
       <FormCamion abierto={!!editar} cerrar={() => setEditar(null)} titulo="Editar camión" inicial={editar || undefined}
-        tiposPermitidos={tiposEdita} otros={camiones}
+        tiposPermitidos={tiposAgrega} otros={camiones}
         guardar={async (c) => { if (c.id) await cambiar(c.id, c); else await crear(c); setEditar(null); }} />
       <ModalCorreo uid={correo} cerrar={() => setCorreo(null)} />
     </div>

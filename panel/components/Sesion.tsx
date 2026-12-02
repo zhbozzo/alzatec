@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useMemo } from "react";
-import { puede as puedeAcceso, tipoInicial, tiposQueEdita, type Acceso, type Permiso } from "@/lib/permisos";
+import { puede as puedeAcceso, tipoInicial, tiposQueAgrega, tiposQueEdita, type Acceso, type Permiso } from "@/lib/permisos";
 import type { Tipo } from "@/lib/tipos";
 
 export type Persona = { correo: string; nombre: string; cargo: string };
@@ -13,6 +13,7 @@ type Ctx = {
   puede: (p: Permiso) => boolean;
   puedeEditar: (t: Tipo) => boolean;
   tiposEdita: Tipo[];
+  tiposAgrega: Tipo[];        // lo que agenda, o (comercial) despachos y devoluciones que salen de otro color
   tipoInicial: Tipo | "Todos";
   verComo: (correo: string | null) => void;
   salir: () => void;
@@ -34,7 +35,7 @@ export function ProveedorSesion({ nombre, correo, acceso, superadmin, viendoComo
       quien: nombre, correo, acceso, superadmin, viendoComo, personas, solicitudes,
       puede: (p) => puedeAcceso(acceso, p),
       puedeEditar: (t) => edita.includes(t),
-      tiposEdita: edita, tipoInicial: tipoInicial(acceso), verComo, salir,
+      tiposEdita: edita, tiposAgrega: tiposQueAgrega(acceso), tipoInicial: tipoInicial(acceso), verComo, salir,
     };
   }, [nombre, correo, acceso, superadmin, viendoComo, personas, solicitudes, verComo, salir]);
   return <Sesion.Provider value={valor}>{children}</Sesion.Provider>;

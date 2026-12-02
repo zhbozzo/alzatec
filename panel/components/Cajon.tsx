@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Clock3, Mail, Pencil, Undo2, X, XCircle, AlertTriangle, Ban, Send } from "lucide-react";
 import ConfirmarCliente from "./ConfirmarCliente";
-import { EstadoChip, FamiliaChip, TipoChip, VendedorChip, toneladas } from "./ui";
+import { ComercialChip, EstadoChip, FamiliaChip, TipoChip, VendedorChip, deComercial, toneladas } from "./ui";
 import { useSesion } from "./Sesion";
 import { corto } from "@/lib/fechas";
 import { FAMILIAS, type Camion, type Estado } from "@/lib/tipos";
@@ -26,12 +26,15 @@ const ACCIONES: { estado: Estado; nombre: string; icono: typeof Check; clase: st
 
 export default function Cajon({ camion, cerrar, cambiar, editar, verCorreo }: Props) {
   const VENDEDORES = useVendedores();
-  const { puedeEditar, puede } = useSesion();
+  const { puedeEditar, puede, correo } = useSesion();
   const [nota, setNota] = useState("");
   const [confirmar, setConfirmar] = useState(false);
   useEffect(() => setNota(camion?.nota || ""), [camion?.id, camion?.nota]);
-  const edita = camion ? puedeEditar(camion.tipo) : false;
-  const marca = edita || puede("marcar"); // quien solo marca: llegó, no llegó y nota de bodega
+  const agenda = camion ? puedeEditar(camion.tipo) : false; // quien agenda ese tipo: todo, y confirma al cliente
+  // el comercial puede cambiar o anular lo que él mismo anotó
+  const suyo = !!camion && deComercial(camion) && !!camion.creadoPor && camion.creadoPor === correo && puede("comercial");
+  const edita = agenda || suyo;
+  const marca = agenda || puede("marcar") || suyo; // quien solo marca: llegó, no llegó y nota de bodega
 
   async function marcar(estado: Estado) {
     if (!camion) return;
@@ -48,7 +51,7 @@ export default function Cajon({ camion, cerrar, cambiar, editar, verCorreo }: Pr
             initial={{ x: 40, y: 0, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }} transition={{ type: "spring", stiffness: 360, damping: 34 }}>
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <div className="mb-1.5 flex flex-wrap items-center gap-1.5"><TipoChip tipo={camion.tipo} /><EstadoChip estado={camion.estado} /></div>
+                <div className="mb-1.5 flex flex-wrap items-center gap-1.5"><TipoChip tipo={camion.tipo} /><EstadoChip estado={camion.estado} />{deComercial(camion) && <ComercialChip />}</div>
                 <h2 className="text-xl font-semibold leading-tight">{camion.cliente || "Sin cliente"}</h2>
                 <div className="text-sm text-tinta/60">{camion.obra}</div>
               </div>
@@ -66,6 +69,11 @@ export default function Cajon({ camion, cerrar, cambiar, editar, verCorreo }: Pr
               <Dato titulo="Camión" valor={camion.camion} />
             </div>
 
+            {deComercial(camion) && (
+              <p className="mb-4 rounded-xl border border-violet-400/40 bg-violet-400/[0.1] p-3 text-[13px] leading-relaxed text-tinta/75">
+                Lo anotó un comercial{camion.historial[0]?.quien ? ` (${camion.historial[0].quien})` : ""}. Todavía no lo confirma quien agenda ni llegó un correo del cliente.
+              </p>
+            )}
             {camion.resumen && <p className="mb-4 rounded-xl border border-capa/10 bg-capa/[0.04] p-3 text-[13px] leading-relaxed text-tinta/75">{camion.resumen}</p>}
 
             <label className="etiqueta">Nota de bodega</label>
@@ -74,7 +82,7 @@ export default function Cajon({ camion, cerrar, cambiar, editar, verCorreo }: Pr
 
             {marca ? (
               <div className="mb-4 grid grid-cols-2 gap-2">
-                {ACCIONES.filter((a) => edita || a.estado === "Llegó" || a.estado === "No llegó").map(({ estado, nombre, icono: Icono, clase }) => (
+                {ACCIONES.filter((a) => agenda || (suyo ? a.estado === "Anulado" : a.estado === "Llegó" || a.estado === "No llegó")).map(({ estado, nombre, icono: Icono, clase }) => (
                   <button key={estado} onClick={() => marcar(estado)} className={`boton ${clase} ${camion.estado === estado ? "ring-2 ring-capa/40" : ""}`}><Icono size={16} />{nombre}</button>
                 ))}
                 {camion.estado !== "Agendado" && <button onClick={() => marcar("Agendado")} className="boton col-span-2"><Undo2 size={16} />Volver a Agendado</button>}
@@ -84,8 +92,8 @@ export default function Cajon({ camion, cerrar, cambiar, editar, verCorreo }: Pr
             <div className="mb-5 grid grid-cols-2 gap-2">
               {edita && <button className="boton" onClick={() => editar(camion)}><Pencil size={15} />Editar datos</button>}
               {camion.uid && <button className="boton" onClick={() => verCorreo(camion.uid)}><Mail size={15} />Ver correo</button>}
-              {edita && camion.fecha && !["Anulado", "Reagendado"].includes(camion.estado) && (
-                <button className="boton col-span-2 !border-acento/40 !text-acento" onClick={() => setConfirmar(true)}><Send size={15} />Confirmar al cliente</button>
+              {agenda && camion.fecha && !["Anulado", "Reagendado"].includes(camion.estado) && (
+                <button className="boton col-span-2 !border-acento/40 !text-acento" onClick={() => setConfirmar(true)}><Send size={15} />Enviar confirmación por correo</button>
               )}
             </div>
 

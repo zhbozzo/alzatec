@@ -2,7 +2,7 @@ import type { Tipo } from "./tipos";
 
 /** Lo que cada persona puede hacer en el panel. Lo marcan los superadministradores en Equipo; las plantillas solo
  *  sirven para marcar de una vez lo típico de cada puesto. Un superadministrador puede todo. */
-export type Permiso = "pizarra" | "hoy" | "pendientes" | "reportes" | "marcar" | "despachos" | "devoluciones";
+export type Permiso = "pizarra" | "hoy" | "pendientes" | "reportes" | "marcar" | "despachos" | "devoluciones" | "comercial";
 
 export const PERMISOS: { clave: Permiso; nombre: string; detalle: string; grupo: "Ver" | "Hacer" }[] = [
   { clave: "pizarra", nombre: "Pizarra", detalle: "La semana por día y horario", grupo: "Ver" },
@@ -12,6 +12,7 @@ export const PERMISOS: { clave: Permiso; nombre: string; detalle: string; grupo:
   { clave: "despachos", nombre: "Agendar despachos", detalle: "Agregar, cambiar y confirmar despachos y sus pendientes", grupo: "Hacer" },
   { clave: "devoluciones", nombre: "Agendar devoluciones", detalle: "Agregar, cambiar y confirmar devoluciones y sus pendientes", grupo: "Hacer" },
   { clave: "marcar", nombre: "Marcar llegadas", detalle: "Marcar si el camión llegó o no llegó", grupo: "Hacer" },
+  { clave: "comercial", nombre: "Anotar como comercial", detalle: "Anotar camiones acordados por teléfono; salen de otro color y no confirma al cliente", grupo: "Hacer" },
 ];
 export const TODOS: Permiso[] = PERMISOS.map((p) => p.clave);
 
@@ -20,6 +21,7 @@ export const PLANTILLAS: Record<string, Permiso[]> = {
   Despachos: ["pizarra", "hoy", "pendientes", "despachos"],
   Devoluciones: ["pizarra", "hoy", "pendientes", "devoluciones"],
   Gerencia: ["pizarra", "hoy", "pendientes", "reportes"],
+  Comercial: ["pizarra", "hoy", "comercial"],
 };
 
 // los perfiles fijos de antes (campo "rol") pasan a sus permisos
@@ -44,6 +46,14 @@ export const tiposQueEdita = (a: Acceso): Tipo[] => [
   ...(puede(a, "despachos") ? (["Despacho"] as Tipo[]) : []),
   ...(puede(a, "devoluciones") ? (["Devolución"] as Tipo[]) : []),
 ];
+/** Lo que puede agregar: lo que agenda, o (si solo anota como comercial) despachos y devoluciones, que salen de otro color. */
+export const tiposQueAgrega = (a: Acceso): Tipo[] => {
+  const t = tiposQueEdita(a);
+  return t.length ? t : puede(a, "comercial") ? ["Despacho", "Devolución"] : [];
+};
+/** Anota como comercial: lo que agrega queda marcado como del comercial (no es quien agenda ese tipo). */
+export const anotaComoComercial = (a: Acceso, t: Tipo) => !tiposQueEdita(a).includes(t) && puede(a, "comercial");
+
 /** Qué tipo ve primero: el único que agenda; si agenda los dos o ninguno, despachos (lo de bodega). */
 export const tipoInicial = (a: Acceso): Tipo | "Todos" => {
   const t = tiposQueEdita(a);

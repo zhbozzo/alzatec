@@ -9,7 +9,7 @@ import FormCamion from "./FormCamion";
 import ModalCorreo from "./ModalCorreo";
 import { useCamiones } from "./datos";
 import { useSesion } from "./Sesion";
-import { ACENTO, ESTILO, Esqueleto, FamiliaChip, VendedorChip, toneladas } from "./ui";
+import { ACENTO, ESTILO, ESTILO_COMERCIAL, Esqueleto, FamiliaChip, VendedorChip, deComercial, toneladas } from "./ui";
 import { corto, diaSemana, hoyChile, lunesDe, rangoSemana, sumarDias } from "@/lib/fechas";
 import { HORARIOS, activo, ubicar } from "@/lib/rampa";
 import type { Camion, Tipo } from "@/lib/tipos";
@@ -19,7 +19,7 @@ const FILA = 74; // px por carril
 const pos = (col: number, ancho = 1, margen = 3) => ({ left: `calc(${(col / N) * 100}% + ${margen}px)`, width: `calc(${(ancho / N) * 100}% - ${2 * margen}px)` });
 
 export default function Pizarra() {
-  const { tiposEdita, tipoInicial } = useSesion();
+  const { tiposAgrega: tiposEdita, tipoInicial } = useSesion();
   const hoy = hoyChile();
   const [lunes, setLunes] = useState(diaSemana(hoy) === 0 ? sumarDias(hoy, 1) : lunesDe(hoy));
   const [filtro, setFiltro] = useState<Tipo | "Todos">(tipoInicial);
@@ -104,8 +104,8 @@ export default function Pizarra() {
                     </div>
                   ))}
                   {conHora.map(({ camion: c, col, ancho, carril, choque }) => (
-                    <motion.button key={c.id} onClick={() => setAbierto(c)} title={`${c.cliente}${c.obra ? " · " + c.obra : ""}${c.toneladas !== null ? " · " + toneladas(c.toneladas) : ""}${incompleto(c) ? " · falta vendedor o familia" : ""}`} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
-                      className={`absolute overflow-hidden rounded-[12px] border text-left shadow-[inset_0_1px_0_var(--g-filo),0_6px_16px_-10px_rgba(4,35,78,.35)] hover:z-20 hover:-translate-y-0.5 hover:!bg-[var(--g-sup-hover)] ${ancho === 1 ? "hover:min-w-[190px]" : ""} [transition:min-width_.2s,transform_.2s,border-color_.2s,box-shadow_.2s] transition-[border-color,box-shadow] hover:shadow-[0_10px_30px_-10px_rgba(0,0,0,.7)] ${ESTILO[c.estado].tarjeta} ${choque ? "!border-aviso/70 ring-2 ring-aviso/20" : ""}`}
+                    <motion.button key={c.id} onClick={() => setAbierto(c)} title={`${c.cliente}${c.obra ? " · " + c.obra : ""}${c.toneladas !== null ? " · " + toneladas(c.toneladas) : ""}${incompleto(c) ? " · falta vendedor o familia" : ""}${deComercial(c) ? " · anotado por un comercial" : ""}`} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
+                      className={`absolute overflow-hidden rounded-[12px] border text-left shadow-[inset_0_1px_0_var(--g-filo),0_6px_16px_-10px_rgba(4,35,78,.35)] hover:z-20 hover:-translate-y-0.5 hover:!bg-[var(--g-sup-hover)] ${ancho === 1 ? "hover:min-w-[190px]" : ""} [transition:min-width_.2s,transform_.2s,border-color_.2s,box-shadow_.2s] transition-[border-color,box-shadow] hover:shadow-[0_10px_30px_-10px_rgba(0,0,0,.7)] ${ESTILO[c.estado].tarjeta} ${deComercial(c) && c.estado === "Agendado" ? ESTILO_COMERCIAL : ""} ${choque ? "!border-aviso/70 ring-2 ring-aviso/20" : ""}`}
                       style={{ ...pos(col, ancho), top: carril * FILA + 5, height: FILA - 8 }}>
                       <span className={`absolute bottom-2 left-0 top-2 w-[2px] rounded-full ${ACENTO[c.tipo]}`} />
                       {c.estado !== "Agendado" && <span className={`absolute right-2 top-2 h-1.5 w-1.5 rounded-full ${ESTILO[c.estado].punto}`} />}
@@ -131,7 +131,7 @@ export default function Pizarra() {
                 </div>
                 <div className="w-[190px] shrink-0 space-y-1 border-l border-capa/[0.05] p-1.5">
                   {sinHora.map((c) => (
-                    <button key={c.id} onClick={() => setAbierto(c)} className={`relative block w-full overflow-hidden rounded-[9px] border py-1.5 pl-3 pr-2 text-left text-[12px] transition-colors ${ESTILO[c.estado].tarjeta}`}>
+                    <button key={c.id} onClick={() => setAbierto(c)} className={`relative block w-full overflow-hidden rounded-[9px] border py-1.5 pl-3 pr-2 text-left text-[12px] transition-colors ${ESTILO[c.estado].tarjeta} ${deComercial(c) && c.estado === "Agendado" ? ESTILO_COMERCIAL : ""}`}>
                       <span className={`absolute bottom-1.5 left-0 top-1.5 w-[2px] rounded-full ${ACENTO[c.tipo]}`} />
                       <span className={`font-semibold text-tinta/90 ${ESTILO[c.estado].texto}`}>{c.cliente}</span>
                       <span className="text-tinta/40"> · {c.horaTexto && c.horaTexto !== "sin hora" ? c.horaTexto : c.obra}</span>
@@ -163,7 +163,7 @@ export default function Pizarra() {
               </div>
               <div className="space-y-1.5">
                 {lista.map((c) => (
-                  <button key={c.id} onClick={() => setAbierto(c)} className={`relative flex w-full items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left ${ESTILO[c.estado].tarjeta}`}>
+                  <button key={c.id} onClick={() => setAbierto(c)} className={`relative flex w-full items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left ${ESTILO[c.estado].tarjeta} ${deComercial(c) && c.estado === "Agendado" ? ESTILO_COMERCIAL : ""}`}>
                     <span className={`absolute inset-y-0 left-0 w-1 ${ACENTO[c.tipo]}`} />
                     <span className="w-12 shrink-0 text-sm font-semibold">{c.hora || "—"}</span>
                     <span className="min-w-0 flex-1"><span className={`block truncate text-sm font-medium ${ESTILO[c.estado].texto}`}>{c.cliente}</span><span className="block truncate text-xs text-tinta/50">{c.obra}</span></span>
@@ -205,6 +205,7 @@ function Leyenda() {
       <span className="flex items-center gap-1.5"><span className="h-3 w-1 rounded bg-devolucion" />Devolución</span>
       <span className="flex items-center gap-1.5"><Mail size={12} />vino de un correo</span>
       <span className="flex items-center gap-1.5"><PenLine size={12} />agregado a mano</span>
+      <span className="flex items-center gap-1.5"><span className="h-2.5 w-3.5 rounded-[3px] border border-violet-400/70 bg-violet-400/20" />anotado por un comercial, sin confirmar</span>
     </div>
   );
 }

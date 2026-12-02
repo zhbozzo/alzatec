@@ -26,7 +26,8 @@ export type Camion = {
   correo: string;
   uid: string;
   hilo: string;
-  origen: string; // correo, pizarra, correo+pizarra, manual
+  origen: string; // correo, pizarra, correo+pizarra, manual, comercial
+  creadoPor?: string; // correo de quien lo agregó en el panel
   aviso?: string; // lo anota el clasificador al avisar "No llegó"
   historial: Nota[];
 };

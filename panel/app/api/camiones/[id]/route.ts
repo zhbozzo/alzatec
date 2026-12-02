@@ -16,7 +16,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const agenda = tiposQueEdita(yo.acceso).includes(actual.tipo);
   const soloMarca = Object.keys(cambios).every((k) => k === "estado" || k === "nota")
     && (!cambios.estado || ["Llegó", "No llegó", "Agendado"].includes(cambios.estado));
-  if (!agenda && !(soloMarca && puede(yo.acceso, "marcar")))
+  // el comercial puede cambiar o anular lo que él mismo anotó, mientras nadie lo haya confirmado
+  const suyo = actual.origen === "comercial" && !!actual.creadoPor && actual.creadoPor === yo.correo && puede(yo.acceso, "comercial")
+    && (!cambios.estado || ["Agendado", "Anulado"].includes(cambios.estado));
+  if (!agenda && !suyo && !(soloMarca && puede(yo.acceso, "marcar")))
     return NextResponse.json({ error: "No tienes permiso para cambiar este camión" }, { status: 403 });
   return NextResponse.json(await actualizarCamion(id, cambios, yo.nombre));
 }

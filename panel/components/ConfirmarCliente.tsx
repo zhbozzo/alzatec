@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Copy, Mail, Send } from "lucide-react";
+import { Construction, Send } from "lucide-react";
 import { Modal } from "./ui";
 import { useSesion } from "./Sesion";
 import { largo } from "@/lib/fechas";
@@ -9,20 +9,25 @@ import type { Camion, Comercial, Correo } from "@/lib/tipos";
 const CORREO = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 const nuestro = (c: string) => c.toLowerCase().endsWith("@alzatec.com");
 
-/** Correo de confirmación al cliente (día, hora, obra, cotización). Por ahora se abre ya escrito en el correo de quien
- *  agenda (Outlook) para que lo revise y lo envíe; al enviarlo, la copia llega a agente@ y el camión queda confirmado.
- *  Cuando exista una casilla de confirmaciones, este mismo botón lo podrá enviar solo. */
-export default function ConfirmarCliente({ camion, uidCorreo, cerrar }: { camion: Camion | null; uidCorreo?: string; cerrar: () => void }) {
+/** El envío directo necesita una casilla propia para confirmaciones (todavía no existe). Mientras tanto, "Enviar"
+ *  avisa que falta y ofrece abrir el correo ya escrito en el correo de quien agenda o copiar el texto. */
+const ENVIO_ACTIVO = false;
+
+export type ParaConfirmar = Pick<Camion, "tipo" | "cliente" | "obra" | "cotizacion" | "fecha" | "hora" | "uid"> & Partial<Camion>;
+
+/** "Enviar confirmación por correo": el correo del cliente y el mensaje con día, hora, obra, cotización y toneladas. */
+export default function ConfirmarCliente({ camion, uidCorreo, cerrar }: { camion: ParaConfirmar | null; uidCorreo?: string; cerrar: () => void }) {
   const { quien } = useSesion();
   const [para, setPara] = useState("");
   const [cc, setCc] = useState("");
   const [asunto, setAsunto] = useState("");
   const [texto, setTexto] = useState("");
   const [copiado, setCopiado] = useState(false);
+  const [aviso, setAviso] = useState(false);
 
   useEffect(() => {
     if (!camion) return;
-    setCopiado(false);
+    setCopiado(false); setAviso(false);
     const uid = uidCorreo || camion.uid;
     const despacho = camion.tipo === "Despacho";
     const cot = camion.cotizacion ? ` N° ${camion.cotizacion}` : "";
@@ -36,7 +41,7 @@ export default function ConfirmarCliente({ camion, uidCorreo, cerrar }: { camion
     setTexto([
       "Estimados:", "",
       despacho
-        ? `Confirmamos el despacho de la cotización${cot || ""} de ${camion.cliente || "su empresa"}:`
+        ? `Confirmamos el despacho ${cot ? `de la cotización${cot} ` : ""}de ${camion.cliente || "su empresa"}:`
         : `Confirmamos la recepción en nuestra bodega de la devolución de ${camion.cliente || "su empresa"}${cot ? ` (cotización${cot})` : ""}:`,
       "", ...lineas.map((l) => `  ${l}`), "",
       "Si hay algún cambio, por favor avísennos respondiendo este correo.", "",
@@ -62,25 +67,38 @@ export default function ConfirmarCliente({ camion, uidCorreo, cerrar }: { camion
     try { await navigator.clipboard.writeText(`Para: ${para}\n${cc ? `CC: ${cc}\n` : ""}Asunto: ${asunto}\n\n${texto}`); setCopiado(true); } catch { /* sin permiso de portapapeles */ }
   }
 
+  function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    if (!ENVIO_ACTIVO) setAviso(true);
+  }
+
   return (
-    <Modal abierto={!!camion} cerrar={cerrar} titulo="Confirmar al cliente" ancho="max-w-2xl">
-      <div className="space-y-3">
-        <p className="flex items-start gap-2 rounded-[12px] border border-[var(--g-borde)] bg-capa/[0.04] p-3 text-[13px] text-tinta/65">
-          <Mail size={15} className="mt-0.5 shrink-0 text-acento" />
-          Se abre ya escrito en tu correo para que lo revises y lo envíes tú. Al enviarlo, el agente lo registra solo.
-        </p>
+    <Modal abierto={!!camion} cerrar={cerrar} titulo="Enviar confirmación por correo" ancho="max-w-2xl">
+      <form onSubmit={enviar} className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
-          <div><label className="etiqueta">Para</label><input className="campo" placeholder="correo del cliente" value={para} onChange={(e) => setPara(e.target.value)} /></div>
-          <div><label className="etiqueta">CC</label><input className="campo" placeholder="comercial (opcional)" value={cc} onChange={(e) => setCc(e.target.value)} /></div>
+          <div><label className="etiqueta">Correo del cliente</label><input className="campo" required placeholder="cliente@empresa.cl" value={para} onChange={(e) => setPara(e.target.value)} /></div>
+          <div><label className="etiqueta">Copia (opcional)</label><input className="campo" placeholder="comercial" value={cc} onChange={(e) => setCc(e.target.value)} /></div>
         </div>
+        {!para && <p className="-mt-1 text-[12.5px] text-tinta/50">No encontré el correo del cliente en el correo original: escríbelo.</p>}
         <div><label className="etiqueta">Asunto</label><input className="campo" value={asunto} onChange={(e) => setAsunto(e.target.value)} /></div>
-        <div><label className="etiqueta">Mensaje</label><textarea className="campo min-h-[230px] font-[inherit] leading-relaxed" value={texto} onChange={(e) => setTexto(e.target.value)} /></div>
-        {!para && <p className="text-[12.5px] text-aviso">No encontré el correo del cliente: escríbelo en "Para".</p>}
-        <div className="flex flex-wrap justify-end gap-2 pt-1">
-          <button type="button" className="boton" onClick={copiar}><Copy size={15} />{copiado ? "Copiado" : "Copiar texto"}</button>
-          <a className={`boton-primario ${para ? "" : "pointer-events-none opacity-50"}`} href={mailto} onClick={() => setTimeout(cerrar, 300)}><Send size={15} />Abrir en mi correo</a>
+        <div><label className="etiqueta">Mensaje</label><textarea className="campo min-h-[210px] font-[inherit] leading-relaxed" value={texto} onChange={(e) => setTexto(e.target.value)} /></div>
+        {aviso && (
+          <div className="flex items-start gap-2.5 rounded-[14px] border border-aviso/40 bg-aviso/[0.12] p-3 text-[13.5px] text-tinta/80">
+            <Construction size={17} className="mt-0.5 shrink-0 text-aviso" />
+            <div>
+              <b className="text-aviso">Todavía no se puede usar: Lorenzo lo está desarrollando.</b>
+              <div className="mt-1 text-tinta/65">Mientras tanto puedes{" "}
+                <a className="font-semibold text-acento underline underline-offset-2" href={mailto}>abrirlo ya escrito en tu correo</a>{" "}o{" "}
+                <button type="button" className="font-semibold text-acento underline underline-offset-2" onClick={copiar}>{copiado ? "copiado ✓" : "copiar el texto"}</button>.
+              </div>
+            </div>
+          </div>
+        )}
+        <div className="flex justify-end gap-2 pt-1">
+          <button type="button" className="boton" onClick={cerrar}>Cancelar</button>
+          <button className="boton-primario"><Send size={15} />Enviar</button>
         </div>
-      </div>
+      </form>
     </Modal>
   );
 }
