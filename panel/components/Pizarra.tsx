@@ -35,6 +35,9 @@ export default function Pizarra() {
   const tiposEdita = ROLES[rol].edita;
   const choques = Object.values(porDia).reduce((n, u) => n + u.conHora.filter((x) => x.choque).length, 0);
   const actual = abierto && camiones.find((c) => c.id === abierto.id);
+  // los despachos que llegan por correo pueden venir sin vendedor o familia (lo anota Pato, como en su pizarra)
+  const incompleto = (c: Camion) => c.tipo === "Despacho" && activo(c) && (!c.vendedor || !c.familia);
+  const faltan = visibles.filter(incompleto).length;
 
   function agregar(fecha = "", hora = "") {
     if (!tiposEdita.length) return;
@@ -53,6 +56,12 @@ export default function Pizarra() {
         {tiposEdita.length > 0 && <button className="boton-primario" onClick={() => agregar(hoy >= lunes && hoy <= sumarDias(lunes, 6) ? hoy : lunes)}><Plus size={15} strokeWidth={2.2} />Agregar camión</button>}
       </Encabezado>
 
+      {faltan > 0 && tiposEdita.includes("Despacho") && (
+        <div className="vidrio flex items-center gap-2.5 px-4 py-2.5 text-[14px] text-tinta/75">
+          <span className="chip bg-aviso/[0.18] font-semibold text-aviso">falta</span>
+          {faltan} {faltan === 1 ? "despacho no tiene" : "despachos no tienen"} vendedor o familia esta semana. Haz clic en el camión y completa lo que falta.
+        </div>
+      )}
       {choques > 0 && (
         <div className="vidrio flex items-center gap-2.5 !border-aviso/30 px-4 py-2.5 text-[14px] font-medium text-aviso">
           <AlertTriangle size={16} className="text-aviso" /> {choques} camiones comparten horario esta semana. Están marcados con borde ámbar.
@@ -91,17 +100,25 @@ export default function Pizarra() {
                     </button>
                   ))}
                   {conHora.map(({ camion: c, col, ancho, carril, choque }) => (
-                    <motion.button key={c.id} onClick={() => setAbierto(c)} title={`${c.cliente} · ${c.obra}`} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
+                    <motion.button key={c.id} onClick={() => setAbierto(c)} title={`${c.cliente}${c.obra ? " · " + c.obra : ""}${c.toneladas !== null ? " · " + toneladas(c.toneladas) : ""}${incompleto(c) ? " · falta vendedor o familia" : ""}`} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
                       className={`absolute overflow-hidden rounded-[12px] border text-left shadow-[inset_0_1px_0_var(--g-filo),0_6px_16px_-10px_rgba(4,35,78,.35)] hover:z-20 hover:-translate-y-0.5 hover:!bg-[var(--g-sup-hover)] ${ancho === 1 ? "hover:min-w-[190px]" : ""} [transition:min-width_.2s,transform_.2s,border-color_.2s,box-shadow_.2s] transition-[border-color,box-shadow] hover:shadow-[0_10px_30px_-10px_rgba(0,0,0,.7)] ${ESTILO[c.estado].tarjeta} ${choque ? "!border-aviso/70 ring-2 ring-aviso/20" : ""}`}
                       style={{ ...pos(col, ancho), top: carril * FILA + 5, height: FILA - 8 }}>
                       <span className={`absolute bottom-2 left-0 top-2 w-[2px] rounded-full ${ACENTO[c.tipo]}`} />
                       {c.estado !== "Agendado" && <span className={`absolute right-2 top-2 h-1.5 w-1.5 rounded-full ${ESTILO[c.estado].punto}`} />}
                       <div className="flex h-full flex-col justify-between py-2 pl-3 pr-2">
-                        <div className={`truncate pr-2 text-[12.5px] font-semibold leading-tight tracking-tight text-tinta/95 ${ESTILO[c.estado].texto}`}>{c.cliente}</div>
-                        <div className="truncate text-[11px] text-tinta/45">{c.obra || c.camion}</div>
+                        {ancho === 1 ? (
+                          // angosto: el nombre del cliente en dos líneas en vez de cortarlo
+                          <div className={`line-clamp-2 break-words pr-1 text-[11.5px] font-semibold leading-[1.15] tracking-tight text-tinta/95 ${ESTILO[c.estado].texto}`}>{c.cliente}</div>
+                        ) : (
+                          <>
+                            <div className={`truncate pr-2 text-[12.5px] font-semibold leading-tight tracking-tight text-tinta/95 ${ESTILO[c.estado].texto}`}>{c.cliente}</div>
+                            <div className="truncate text-[11px] text-tinta/45">{c.obra || c.camion}</div>
+                          </>
+                        )}
                         <div className="flex items-center gap-1 overflow-hidden whitespace-nowrap">
                           {c.toneladas !== null && <span className="cifra text-[11px] font-medium text-tinta/75">{toneladas(c.toneladas)}</span>}
                           <VendedorChip codigo={c.vendedor} /><FamiliaChip familia={c.familia} />
+                          {incompleto(c) && <span className="chip bg-aviso/[0.18] !px-1 font-semibold text-aviso">falta</span>}
                           {c.uid ? <Mail size={11} className="ml-auto shrink-0 text-tinta/25" /> : <PenLine size={11} className="ml-auto shrink-0 text-tinta/25" />}
                         </div>
                       </div>

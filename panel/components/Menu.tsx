@@ -3,10 +3,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import { BarChart3, CalendarCheck2, ChevronDown, Inbox, LayoutGrid, LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { BarChart3, CalendarCheck2, ChevronDown, Inbox, LayoutGrid, LogOut, Monitor, Moon, Sun, Users } from "lucide-react";
 import { useSesion } from "./Sesion";
 import { usePendientes } from "./datos";
 import { ROLES, type Rol } from "@/lib/tipos";
+import { agrupar } from "@/lib/grupos";
 
 const ITEMS = [
   { href: "/pizarra", nombre: "Pizarra", icono: LayoutGrid },
@@ -19,7 +20,8 @@ const TEMAS = [{ v: "", icono: Monitor, nombre: "Como el equipo" }, { v: "light"
 /** Barra de arriba de vidrio (como la del panel de Duemint): marca, vistas, tema y quién eres. Abajo en el celular. */
 export default function Menu() {
   const ruta = usePathname();
-  const { rol, quien, admin, cambiarRol, salir } = useSesion();
+  const { rol, quien, admin, superadmin, cambiarRol, salir } = useSesion();
+  const items = superadmin ? [...ITEMS, { href: "/equipo", nombre: "Equipo", icono: Users }] : ITEMS;
   const { pendientes } = usePendientes();
   const [tema, setTema] = useState("");
   useEffect(() => { try { setTema(localStorage.getItem("tema") || ""); } catch {} }, []);
@@ -30,7 +32,7 @@ export default function Menu() {
     if (sig) document.documentElement.dataset.theme = sig; else delete document.documentElement.dataset.theme;
   }
   const tipo = ROLES[rol].tipo;
-  const abiertos = pendientes.filter((p) => p.estado === "abierto" && (tipo === "Todos" || p.tipo === tipo)).length;
+  const abiertos = agrupar(pendientes.filter((p) => p.estado === "abierto" && (tipo === "Todos" || p.tipo === tipo))).length;
   const yo = ROLES[rol];
   const Tema = TEMAS.find((t) => t.v === tema) || TEMAS[0];
 
@@ -46,7 +48,7 @@ export default function Menu() {
             </span>
           </Link>
           <nav className="segmento mx-auto hidden md:flex" aria-label="Vistas">
-            {ITEMS.map(({ href, nombre, icono: Icono }) => {
+            {items.map(({ href, nombre, icono: Icono }) => {
               const activo = ruta.startsWith(href);
               return (
                 <Link key={href} href={href} data-activo={activo} aria-current={activo ? "page" : undefined}
@@ -82,7 +84,7 @@ export default function Menu() {
         </div>
       </header>
       <nav className="vidrio-fuerte fixed inset-x-3 bottom-3 z-30 flex justify-around p-1 md:hidden">
-        {ITEMS.map(({ href, nombre, icono: Icono }) => {
+        {items.map(({ href, nombre, icono: Icono }) => {
           const activo = ruta.startsWith(href);
           return (
             <Link key={href} href={href} className={`relative flex flex-1 flex-col items-center gap-0.5 rounded-[14px] py-1.5 text-[11px] font-semibold ${activo ? "pastilla text-[var(--g-pill-ink)]" : "text-tinta/50"}`}>

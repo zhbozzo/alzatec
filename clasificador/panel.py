@@ -117,6 +117,39 @@ def doc_de(fila):
     }
 
 
+# Vendedor y familia (los anota Pato en su pizarra; el correo no los trae) -----------------------------------
+# Probado el 2-dic con 56 camiones que Pato anotó a mano y también llegaron por correo: el vendedor según quién
+# va en el correo acierta 51 (91%); la familia casi nunca está escrita y se copia de un camión anterior con la
+# misma cotización (17 de 20). Lo que no se sabe queda vacío y el panel le pide a Pato completarlo.
+# Los comerciales se manejan en el panel (Equipo → colección "comerciales": código, nombre, correo); esta lista es
+# solo por si no se puede leer.
+VENDEDORES = {"mrojas@alzatec.com": "MR", "mdiaz@alzatec.com": "MJD", "pgonzalez@alzatec.com": "PG"}
+_FAMILIAS = [("A", r"alzaprim|puntal"), ("E", r"europe|\beuro\b"), ("M", r"multidirec|\bmulti\b")]
+
+
+def vendedor_de(correo, comerciales=None):
+    """El comercial que va en el correo: primero el remitente, después Para, CC y el texto. Si hay dos en el
+    mismo lugar no se adivina. comerciales: {correo: código}."""
+    comerciales = comerciales or VENDEDORES
+    if correo is None:
+        return ""
+    for t in (correo.remitente, correo.para, correo.cc, correo.texto_nuevo, correo.texto_citado):
+        v = {comerciales[m] for m in re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", str(t or "").lower()) if m in comerciales}
+        if v:
+            return v.pop() if len(v) == 1 else ""
+    return ""
+
+
+def familia_de(*textos):
+    t = " ".join(str(x or "") for x in textos).lower()
+    f = [k for k, r in _FAMILIAS if re.search(r, t)]
+    return f[0] if len(f) == 1 else ""
+
+
+def _numeros(*t):
+    return set(re.findall(r"(?<!\d)2\d{4}(?!\d)", " ".join(str(x) for x in t if x)))
+
+
 def id_nuevo(fila):
     tipo = (fila[agenda.COL["Tipo"]] or "x")[:3].lower()
     tipo = {"dev": "dev", "des": "des"}.get(tipo, "x")
@@ -196,19 +229,46 @@ class PanelFirestore:
         self._docs = docs
         return [fila_de(d) for _, d in docs]
 
-    def agregar(self, filas):
+    def comerciales(self):
+        """{correo: código} de la colección "comerciales" (la maneja Equipo en el panel), leída una vez por corrida."""
+        if getattr(self, "_comerciales", None) is None:
+            try:
+                d = self._pedir("GET", f"{BASE}/comerciales?pageSize=300") or {}
+                self._comerciales = {de_valor(x["fields"]["correo"]).lower(): x["name"].rsplit("/", 1)[-1]
+                                     for x in d.get("documents", []) if de_valor(x.get("fields", {}).get("correo", {"stringValue": ""}))}
+            except Exception:  # noqa: BLE001  si no se puede leer, la lista de siempre
+                self._comerciales = {}
+        return self._comerciales or VENDEDORES
+
+    def _completar(self, nuevo, correo):
+        """Vendedor y familia: del correo, o de un camión anterior con la misma cotización."""
+        n = _numeros(nuevo["cotizacion"])
+        antes = [d for _, d in self._docs if n and n & _numeros(d.get("cotizacion"))]
+        sacado = []
+        for campo, del_correo in (("vendedor", vendedor_de(correo, self.comerciales())),
+                                  ("familia", familia_de(nuevo["resumen"], correo and correo.asunto, correo and correo.texto_nuevo))):
+            valor = del_correo or (lambda v: v.pop() if len(v) == 1 else "")({d.get(campo) for d in antes if d.get(campo)})
+            if valor:
+                nuevo[campo] = valor
+                sacado.append(f"{campo} {valor}")
+        if sacado:
+            nuevo["historial"] = list(nuevo["historial"]) + [{"t": nuevo["historial"][-1]["t"] if nuevo["historial"] else "",
+                                                               "quien": "agente", "texto": "el agente anotó " + " y ".join(sacado) + "; revisar"}]
+
+    def agregar(self, filas, correo=None):
         """Un camión confirmado por correo que Pato ya había anotado a mano ese día (misma cotización o cliente) se une
         al suyo: se le agregan el correo, el hilo y el resumen, sin duplicarlo."""
         if not self._docs:
             self.leer()
         for f in filas:
             nuevo = doc_de(f)
+            self._completar(nuevo, correo)
             par = self._a_mano(nuevo)
             if par:
                 id_par, viejo = par
                 campos = {"uid": nuevo["uid"], "hilo": nuevo["hilo"], "resumen": nuevo["resumen"], "correo": nuevo["correo"],
                           "origen": f"{viejo.get('origen') or 'manual'}+correo"}
-                for k in ("camion", "cotizacion", "obra", "toneladas"):
+                for k in ("camion", "cotizacion", "obra", "toneladas", "vendedor", "familia"):
                     if not viejo.get(k) and nuevo.get(k):
                         campos[k] = nuevo[k]
                 if not viejo.get("hora") and nuevo["hora"]:

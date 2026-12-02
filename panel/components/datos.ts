@@ -49,3 +49,16 @@ export function usePendientes() {
   }, [setDatos]);
   return { pendientes: datos, cargando, cambiar };
 }
+
+/** Comerciales (los maneja Equipo): código → nombre, para elegir y mostrar el vendedor. Mientras carga, la lista de siempre. */
+const VENDEDORES_BASE: Record<string, string> = { MJD: "María José", PG: "Patricia", MR: "Magaly", AH: "AH", JCF: "JCF", OF: "Oficina" };
+let vendedoresCache: Record<string, string> | null = null;
+export function useVendedores() {
+  const [v, setV] = useState<Record<string, string>>(vendedoresCache || VENDEDORES_BASE);
+  useEffect(() => {
+    fetch("/api/comerciales", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((cs: { codigo: string; nombre: string }[] | null) => {
+      if (cs && cs.length) { vendedoresCache = Object.fromEntries(cs.map((c) => [c.codigo, c.nombre])); setV(vendedoresCache); }
+    }).catch(() => {});
+  }, []);
+  return v;
+}

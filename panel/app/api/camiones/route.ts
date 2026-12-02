@@ -6,6 +6,7 @@ import { ROLES, type Camion } from "@/lib/tipos";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  if ((await quien()).fuera) return NextResponse.json({ error: "Ya no tienes acceso al panel" }, { status: 401 });
   const u = new URL(req.url);
   const desde = u.searchParams.get("desde") || "0000-00-00";
   const hasta = u.searchParams.get("hasta") || "9999-99-99";

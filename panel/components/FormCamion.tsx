@@ -1,11 +1,10 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle } from "lucide-react";
+import { useVendedores } from "./datos";
 import { Modal } from "./ui";
 import { HORARIOS, activo, anchoDe, columnaDe } from "@/lib/rampa";
 import { FAMILIAS, type Camion, type Tipo } from "@/lib/tipos";
-
-export const VENDEDORES: Record<string, string> = { MJD: "María José", PG: "Patricia", MR: "Magaly", AH: "AH", JCF: "JCF", OF: "Oficina" };
 
 type Props = {
   abierto: boolean;
@@ -20,6 +19,7 @@ type Props = {
 const vacio: Partial<Camion> = { tipo: "Despacho", fecha: "", hora: "", bloques: 1, cliente: "", obra: "", cotizacion: "", oc: "", vendedor: "", familia: "", toneladas: null, camion: "", nota: "" };
 
 export default function FormCamion({ abierto, cerrar, inicial, titulo, tiposPermitidos, otros, guardar }: Props) {
+  const VENDEDORES = useVendedores();
   const [c, setC] = useState<Partial<Camion>>({ ...vacio, ...inicial });
   const [guardando, setGuardando] = useState(false);
   useEffect(() => { if (abierto) setC({ ...vacio, tipo: tiposPermitidos[0], ...inicial }); }, [abierto, inicial, tiposPermitidos]);

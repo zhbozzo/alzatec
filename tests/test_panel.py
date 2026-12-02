@@ -35,6 +35,10 @@ class PanelFalso(panel.PanelFirestore):
             c, i = w["update"]["name"].rsplit("/", 2)[-2:]
             self.docs[(c, i)].update({k: panel.de_valor(v) for k, v in w["update"]["fields"].items()})
 
+    def comerciales(self):
+        hay = {d["correo"]: i for (c, i), d in self.docs.items() if c == "comerciales"}
+        return hay or panel.VENDEDORES
+
     def camiones_lista(self):
         return [d for (c, _), d in self.docs.items() if c == "camiones"]
 
@@ -107,3 +111,45 @@ def test_el_clasificador_escribe_en_el_panel_si_esta_activo(cfg, monkeypatch):
     pend = resultado(falta=("fecha_hora",), movimiento="despacho")
     principal.procesar(cfg, BuzonFalso([correo_crudo()]), ModeloFalso(pend), None, [].append)
     assert [d["estado"] for (c, _), d in p.docs.items() if c == "pendientes"] == ["abierto"]
+
+
+def test_vendedor_y_familia_salen_del_correo_o_de_la_misma_cotizacion():
+    p = PanelFalso()
+    crudo = correo_crudo(de="Maria Jose Diaz <mdiaz@alzatec.com>", texto="Se confirma el despacho del andamio multidireccional.")
+    agenda.registrar_acordado(p, leer(crudo), acordado(), 7, ["c:27801"], AHORA)
+    (d,) = p.camiones_lista()
+    assert (d["vendedor"], d["familia"]) == ("MJD", "M") and "revisar" in d["historial"][-1]["texto"]
+    # otro correo de la misma cotización, sin comercial ni familia escrita: copia lo del camión anterior
+    p2 = PanelFalso()
+    p2.crear("camiones", "a1", {"fecha": "2026-11-02", "tipo": "Despacho", "cotizacion": "27801-01", "vendedor": "PG", "familia": "E",
+                                "estado": "Llegó", "uid": "", "historial": []})
+    agenda.registrar_acordado(p2, leer(correo_crudo()), acordado(), 8, ["c:27801"], AHORA)
+    nuevo = next(d for d in p2.camiones_lista() if d.get("uid") == "8")
+    assert (nuevo["vendedor"], nuevo["familia"]) == ("PG", "E")
+
+
+def test_si_hay_dos_comerciales_o_ninguno_no_se_adivina():
+    assert panel.vendedor_de(leer(correo_crudo(de="Cliente <c@obra.cl>"))) == ""
+    m = leer(correo_crudo(de="Magaly Rojas <mrojas@alzatec.com>"))
+    assert panel.vendedor_de(m) == "MR"
+    m.remitente, m.para = "Cliente <c@obra.cl>", "mrojas@alzatec.com, pgonzalez@alzatec.com"
+    assert panel.vendedor_de(m) == ""
+    assert panel.familia_de("alzaprimas y andamio europeo") == "" and panel.familia_de("40 puntales") == "A"
+
+
+def test_un_comercial_agregado_en_equipo_se_reconoce():
+    p = PanelFalso()
+    p.crear("comerciales", "JR", {"nombre": "Juan Pérez", "correo": "jperez@alzatec.com"})
+    agenda.registrar_acordado(p, leer(correo_crudo(de="Juan <JPerez@alzatec.com>")), acordado(), 7, ["c:27801"], AHORA)
+    (d,) = p.camiones_lista()
+    assert d["vendedor"] == "JR"
+
+
+def test_comerciales_se_leen_de_la_base_y_si_falla_queda_la_lista_de_siempre():
+    p = panel.PanelFirestore(token=lambda: "t")
+    p._pedir = lambda *a, **k: {"documents": [{"name": "x/comerciales/JR", "fields": {"correo": {"stringValue": "JPerez@alzatec.com"}, "nombre": {"stringValue": "Juan"}}},
+                                              {"name": "x/comerciales/OF", "fields": {"correo": {"stringValue": ""}}}]}
+    assert p.comerciales() == {"jperez@alzatec.com": "JR"}
+    q = panel.PanelFirestore(token=lambda: "t")
+    q._pedir = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("sin red"))
+    assert q.comerciales() == panel.VENDEDORES

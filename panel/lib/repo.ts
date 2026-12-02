@@ -2,11 +2,12 @@ import "server-only";
 import fs from "fs";
 import path from "path";
 import { base } from "./firestore";
-import type { Camion, Correo, Nota, Pendiente } from "./tipos";
+import type { Camion, Comercial, Correo, Nota, Pendiente, Rol, Usuario } from "./tipos";
 
 /** Datos del panel. Con PANEL_SA_KEY, la base Firestore (lo que también escribe el clasificador); sin ella, el archivo
  *  de demo datos-demo/datos.json con los cambios en memoria. Todo el panel pasa por estas funciones. */
-type Demo = { camiones: Camion[]; pendientes: Pendiente[]; correos: Record<string, Correo>; vendedores: Record<string, string> };
+type Demo = { camiones: Camion[]; pendientes: Pendiente[]; correos: Record<string, Correo>; vendedores: Record<string, string>;
+  usuarios?: Usuario[]; comerciales?: Comercial[] };
 const g = globalThis as unknown as { __demo?: Demo };
 function demo(): Demo {
   if (!g.__demo) {
@@ -132,12 +133,46 @@ export async function leerCorreo(uid: string): Promise<Correo | null> {
   return d.exists ? (d.data() as Correo) : null;
 }
 
-export type Usuario = { correo: string; nombre: string; rol: string };
 export async function leerUsuario(correo: string): Promise<Usuario | null> {
   const db = base();
   if (!db) return null;
   const d = await db.collection("usuarios").doc(correo.toLowerCase()).get();
   return d.exists ? ({ ...(d.data() as Omit<Usuario, "correo">), correo: d.id }) : null;
+}
+
+/** Equipo (solo superadministradores): quién entra al panel y con qué perfil, y la lista de comerciales. */
+export async function listarUsuarios(): Promise<Usuario[]> {
+  const db = base();
+  if (!db) return demo().usuarios || [];
+  const r = await db.collection("usuarios").get();
+  return r.docs.map((d) => ({ ...(d.data() as Omit<Usuario, "correo">), correo: d.id }));
+}
+export async function guardarUsuario(u: { correo: string; nombre: string; rol: Rol; super: boolean }) {
+  const db = base();
+  const limpio = { nombre: u.nombre, rol: u.rol, super: u.super };
+  if (!db) { const d = demo(); d.usuarios = [...(d.usuarios || []).filter((x) => x.correo !== u.correo), { ...limpio, correo: u.correo }]; return; }
+  await db.collection("usuarios").doc(u.correo).set(limpio);
+}
+export async function borrarUsuario(correo: string) {
+  const db = base();
+  if (!db) { const d = demo(); d.usuarios = (d.usuarios || []).filter((x) => x.correo !== correo); return; }
+  await db.collection("usuarios").doc(correo).delete();
+}
+export async function listarComerciales(): Promise<Comercial[]> {
+  const db = base();
+  if (!db) return demo().comerciales || Object.entries(demo().vendedores || {}).map(([codigo, nombre]) => ({ codigo, nombre, correo: "" }));
+  const r = await db.collection("comerciales").get();
+  return r.docs.map((d) => ({ ...(d.data() as Omit<Comercial, "codigo">), codigo: d.id })).sort((a, b) => a.codigo.localeCompare(b.codigo));
+}
+export async function guardarComercial(c: Comercial) {
+  const db = base();
+  if (!db) { const d = demo(); d.comerciales = [...(d.comerciales || []).filter((x) => x.codigo !== c.codigo), c]; return; }
+  await db.collection("comerciales").doc(c.codigo).set({ nombre: c.nombre, correo: c.correo });
+}
+export async function borrarComercial(codigo: string) {
+  const db = base();
+  if (!db) { const d = demo(); d.comerciales = (d.comerciales || []).filter((x) => x.codigo !== codigo); return; }
+  await db.collection("comerciales").doc(codigo).delete();
 }
 
 /** Códigos de entrada: se guarda solo su huella, vencen a los 10 minutos y aguantan 5 intentos. */

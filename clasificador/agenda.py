@@ -814,7 +814,10 @@ def registrar_acordado(planilla, correo, decision, uid, claves, ahora=None):
                                            "si era esta fecha, marcar Reagendado", None))
     _aplicar(planilla, cambios, ahora)
     if agregar:
-        planilla.agregar(agregar)
+        if hasattr(planilla, "_completar"):  # el panel saca vendedor y familia del correo
+            planilla.agregar(agregar, correo=correo)
+        else:
+            planilla.agregar(agregar)
     if not agregar:
         return "repetido y reagendado" if reagendadas else "repetido"
     return ("reagendado" if reagendadas else "agregado") + (f" x{len(agregar)}" if len(agregar) > 1 else "")

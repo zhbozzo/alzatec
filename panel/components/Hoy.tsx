@@ -79,8 +79,8 @@ export default function Hoy() {
                   </button>
                   {edita && (
                     <div className="flex shrink-0 gap-1.5">
-                      <button onClick={() => marcar(c, "Llegó")} className={`grid h-12 w-12 place-items-center rounded-xl border transition ${c.estado === "Llegó" ? "border-emerald-300 bg-emerald-400/40" : "border-capa/15 bg-capa/[0.06] hover:bg-emerald-400/20"}`} aria-label="Llegó"><Check /></button>
-                      <button onClick={() => marcar(c, "No llegó")} className={`grid h-12 w-12 place-items-center rounded-xl border transition ${c.estado === "No llegó" ? "border-rose-300 bg-rose-500/40" : "border-capa/15 bg-capa/[0.06] hover:bg-rose-500/20"}`} aria-label="No llegó"><XCircle /></button>
+                      <button onClick={() => marcar(c, "Llegó")} className={`flex h-12 w-[62px] flex-col items-center justify-center gap-0.5 rounded-xl border text-[11px] font-semibold transition ${c.estado === "Llegó" ? "border-emerald-300 bg-emerald-400/40" : "border-capa/15 bg-capa/[0.06] hover:bg-emerald-400/20"}`} aria-label="Llegó"><Check size={18} />Llegó</button>
+                      <button onClick={() => marcar(c, "No llegó")} className={`flex h-12 w-[62px] flex-col items-center justify-center gap-0.5 rounded-xl border text-[11px] font-semibold transition ${c.estado === "No llegó" ? "border-rose-300 bg-rose-500/40" : "border-capa/15 bg-capa/[0.06] hover:bg-rose-500/20"}`} aria-label="No llegó"><XCircle size={18} />No llegó</button>
                     </div>
                   )}
                 </div>

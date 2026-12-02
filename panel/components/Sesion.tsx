@@ -2,10 +2,10 @@
 import { createContext, useCallback, useContext, useState } from "react";
 import { ROLES, type Rol, type Tipo } from "@/lib/tipos";
 
-type Ctx = { rol: Rol; quien: string; admin: boolean; cambiarRol: (r: Rol) => void; puedeEditar: (t: Tipo) => boolean; salir: () => void };
+type Ctx = { rol: Rol; quien: string; admin: boolean; superadmin: boolean; cambiarRol: (r: Rol) => void; puedeEditar: (t: Tipo) => boolean; salir: () => void };
 const Sesion = createContext<Ctx | null>(null);
 
-export function ProveedorSesion({ rolInicial, nombre, admin, children }: { rolInicial: Rol; nombre: string; admin: boolean; children: React.ReactNode }) {
+export function ProveedorSesion({ rolInicial, nombre, admin, superadmin = false, children }: { rolInicial: Rol; nombre: string; admin: boolean; superadmin?: boolean; children: React.ReactNode }) {
   const [rol, setRol] = useState<Rol>(rolInicial);
   const cambiarRol = useCallback((r: Rol) => {
     document.cookie = `rol=${r}; path=/; max-age=31536000; samesite=lax`;
@@ -13,7 +13,7 @@ export function ProveedorSesion({ rolInicial, nombre, admin, children }: { rolIn
   }, []);
   const puedeEditar = useCallback((t: Tipo) => ROLES[rol].edita.includes(t), [rol]);
   const salir = useCallback(async () => { await fetch("/api/salir", { method: "POST" }); location.href = "/entrar"; }, []);
-  return <Sesion.Provider value={{ rol, quien: nombre || ROLES[rol].quien, admin, cambiarRol, puedeEditar, salir }}>{children}</Sesion.Provider>;
+  return <Sesion.Provider value={{ rol, quien: nombre || ROLES[rol].quien, admin, superadmin, cambiarRol, puedeEditar, salir }}>{children}</Sesion.Provider>;
 }
 
 export function useSesion() {

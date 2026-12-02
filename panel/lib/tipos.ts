@@ -51,7 +51,9 @@ export type Pendiente = {
 export type Correo = { fecha: string; de: string; para: string; cc: string; asunto: string; adjuntos: string; texto: string };
 
 export type Rol = "bodega" | "despachos" | "devoluciones" | "gerencia" | "admin";
-export type Usuario = { nombre: string; correo: string; rol: Rol };
+export type Usuario = { nombre: string; correo: string; rol: Rol; super?: boolean };
+/** Comercial (vendedor de la pizarra de Pato). El clasificador lo reconoce en los correos por su correo. */
+export type Comercial = { codigo: string; nombre: string; correo: string };
 
 export const ROLES: Record<Rol, { nombre: string; quien: string; tipo: Tipo | "Todos"; inicio: string; edita: Tipo[] }> = {
   bodega: { nombre: "Bodega", quien: "Pato", tipo: "Despacho", inicio: "/pizarra", edita: ["Despacho", "Devolución"] },

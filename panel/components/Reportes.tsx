@@ -4,9 +4,8 @@ import { motion } from "framer-motion";
 import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import Encabezado from "./Encabezado";
 import Segmento, { TIPOS_OPCIONES } from "./Segmento";
-import { useCamiones } from "./datos";
+import { useCamiones, useVendedores } from "./datos";
 import { useSesion } from "./Sesion";
-import { VENDEDORES } from "./FormCamion";
 import { AreaDiaria, BarrasSemana, Chispa, Contador, Dona, FAMILIA_COLOR, FAMILIA_NOMBRE, Ranking } from "./graficos";
 import { toneladas } from "./ui";
 import { corto, diaSemana, finDeMes, hoyChile, largo, lunesDe, nombreMes, sumarDias, sumarMeses } from "@/lib/fechas";
@@ -27,6 +26,7 @@ function metricas(cs: Camion[], hoy: string) {
 }
 
 export default function Reportes() {
+  const VENDEDORES = useVendedores();
   const { rol } = useSesion();
   const hoy = hoyChile();
   const [mes, setMes] = useState(hoy.slice(0, 7));

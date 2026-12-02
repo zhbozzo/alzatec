@@ -1,10 +1,10 @@
 "use client";
+import { useVendedores } from "./datos";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Clock3, Mail, Pencil, Undo2, X, XCircle, AlertTriangle, Ban } from "lucide-react";
 import { EstadoChip, FamiliaChip, TipoChip, VendedorChip, toneladas } from "./ui";
 import { useSesion } from "./Sesion";
-import { VENDEDORES } from "./FormCamion";
 import { corto } from "@/lib/fechas";
 import { FAMILIAS, type Camion, type Estado } from "@/lib/tipos";
 
@@ -24,6 +24,7 @@ const ACCIONES: { estado: Estado; nombre: string; icono: typeof Check; clase: st
 ];
 
 export default function Cajon({ camion, cerrar, cambiar, editar, verCorreo }: Props) {
+  const VENDEDORES = useVendedores();
   const { puedeEditar } = useSesion();
   const [nota, setNota] = useState("");
   useEffect(() => setNota(camion?.nota || ""), [camion?.id, camion?.nota]);
