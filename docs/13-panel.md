@@ -12,6 +12,8 @@ Diseño: el sistema "vidrio" del panel de Duemint (`duemint-ops/templates-duemin
 - **Pendientes** (Andrea despachos, Javier devoluciones): lo que el cliente pidió y nadie confirmó; "Agendar" crea el camión y cierra el pendiente; "Cerrar" pide el motivo.
 - **Reportes**: lo de la reunión comercial de Pato: no asiste y sin hora por vendedor, toneladas por semana y familia.
 
+- **Logo** (3-dic): el de alzatec.com (`wp-content/uploads/2022/04/logo-alzatec-1.jpg`) con fondo transparente, en `panel/public/logo/` (versión oscura con "TEC" en blanco, y sin el lema para el encabezado) y como ícono de la pestaña (`panel/app/icon.png`, `apple-icon.png`). Componente `components/Logo.tsx`; `globals.css` muestra la versión del tema.
+
 ## Datos (desde el 2-dic)
 - **Base Firestore** `(default)` del proyecto `alzatec`, en southamerica-west1, plan gratis. Colecciones: `camiones`, `pendientes`, `correos` (copias para "Ver correo"), `usuarios` (quién entra y con qué perfil), `codigos` (códigos de entrada, solo su huella) y `config`.
 - Se cargó con `panel/herramientas/unir_datos.py` (agenda exportada + pizarra de Pato desde julio + eventos `clasificado`) y `panel/herramientas/cargar_firestore.py`: 1.150 camiones, 270 pendientes, 393 correos. Los 163 que ya estaban en "No llegó" quedaron con `aviso` lleno para que no se avisen de nuevo.

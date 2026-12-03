@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Mail, UserPlus } from "lucide-react";
+import { Logo } from "@/components/Logo";
 
 type Paso = "correo" | "clave" | "codigo" | "solicitud" | "pedida";
 
@@ -83,12 +84,9 @@ export default function Entrar() {
   return (
     <main className="grid min-h-screen place-items-center p-4">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }} className="vidrio w-full max-w-[410px] p-7">
-        <div className="mb-6 flex items-center gap-3">
-          <span className="grid h-11 w-11 place-items-center rounded-[13px] bg-gradient-to-b from-[#f2545d] to-[#c4242e] text-[18px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.35),0_8px_18px_-8px_rgba(226,52,62,.7)]">A</span>
-          <div>
-            <div className="text-[19px] font-bold leading-tight">Agenda de camiones</div>
-            <div className="text-[13px] text-tinta/50">Alzatec</div>
-          </div>
+        <div className="mb-6">
+          <Logo className="h-[60px]" />
+          <div className="mt-3 text-[19px] font-bold leading-tight">Agenda de camiones</div>
         </div>
         {aviso && paso === "correo" && <p className="mb-4 rounded-[12px] border border-aviso/30 bg-aviso/10 p-3 text-[13px] text-aviso">{aviso}</p>}
         <AnimatePresence mode="wait">

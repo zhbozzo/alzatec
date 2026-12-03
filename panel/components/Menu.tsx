@@ -8,6 +8,7 @@ import Selector from "./Selector";
 import { useSesion } from "./Sesion";
 import { usePendientes } from "./datos";
 import { agrupar } from "@/lib/grupos";
+import { Logo } from "@/components/Logo";
 
 const ITEMS = [
   { href: "/pizarra", nombre: "Pizarra", icono: LayoutGrid, permiso: "pizarra" as const },
@@ -41,12 +42,9 @@ export default function Menu() {
     <>
       <header className="barra-sup sticky top-0 z-30">
         <div className="mx-auto flex h-16 max-w-[1560px] items-center gap-4 px-4 sm:px-6">
-          <Link href="/pizarra" className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-gradient-to-b from-[#f2545d] to-[#c4242e] text-[15px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.35),0_6px_14px_-6px_rgba(226,52,62,.7)]">A</span>
-            <span className="hidden leading-tight sm:block">
-              <span className="block text-[16px] font-bold tracking-[-0.01em]">Alzatec</span>
-              <span className="block text-[12px] font-medium text-tinta/50">Agenda de camiones</span>
-            </span>
+          <Link href="/pizarra" className="flex shrink-0 items-center gap-2.5" aria-label="Alzatec, agenda de camiones">
+            <Logo className="h-[26px] sm:h-[28px]" sinLema />
+            <span className="hidden border-l border-tinta/15 pl-2.5 text-[13px] font-semibold leading-tight text-tinta/60 sm:block">Agenda de<br />camiones</span>
           </Link>
           <nav className="segmento mx-auto hidden md:flex" aria-label="Vistas">
             {items.map(({ href, nombre, icono: Icono }) => {

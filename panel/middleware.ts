@@ -14,4 +14,4 @@ export async function middleware(req: NextRequest) {
   return NextResponse.redirect(url);
 }
 
-export const config = { matcher: ["/((?!entrar|api/entrar|api/solicitud|_next/|favicon|icono).*)"] };
+export const config = { matcher: ["/((?!entrar|api/entrar|api/solicitud|_next/|favicon|icon|apple-icon|logo/).*)"] };

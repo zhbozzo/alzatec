@@ -165,3 +165,12 @@ select.campo option { background: var(--g-menu); color: rgb(var(--tinta)); }
   :root:root:root { --g-sup: var(--g-menu); --g-sup2: var(--g-menu); --g-sup-hover: var(--g-menu); --g-sup-fuerte: var(--g-menu); --g-barra: var(--g-menu); --g-blur: none; --g-brillo: transparent;
     --g-luz1: transparent; --g-luz2: transparent; --g-luz3: transparent; --g-luz4: transparent; }
 }
+
+/* Logo: la versión oscura ("TEC" en blanco) solo con el tema oscuro. */
+.logo-oscuro { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .logo-claro { display: none; }
+  :root:not([data-theme="light"]) .logo-oscuro { display: block; }
+}
+:root[data-theme="dark"] .logo-claro { display: none; }
+:root[data-theme="dark"] .logo-oscuro { display: block; }
