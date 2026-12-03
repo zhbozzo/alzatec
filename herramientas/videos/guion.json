@@ -1,48 +1,124 @@
 {
- "general": [
+ "bodega": [
   [
    "entrar",
-   "Esta es la agenda de camiones de Alzatéc. Para entrar, escribe tu correo. La primera vez te llega un código desde agente arroba alzatéc punto com: lo escribes, creas tu clave, y listo. Desde ahí entras solo con tu correo y tu clave."
+   "Esta es la agenda de camiones de Alzatéc. La primera vez, escribe tu correo: te llega un código desde agente arroba alzatéc punto com. Lo escribes, creas tu clave, y listo. Desde ahí entras solo con tu correo y tu clave."
   ],
   [
    "pizarra",
-   "Esta es la pizarra. Muestra la semana día por día, con los horarios de ocho a doce y de dos a cuatro. Cada tarjeta es un camión: cliente, obra, toneladas, vendedor y familia. Los despachos van en azul y las devoluciones en verde. A la derecha está el total de toneladas de cada día."
+   "Esta es la pizarra de la semana. Cada fila es un día, con los horarios de ocho a doce y de dos a cuatro. Cada tarjeta es un camión: cliente, obra, toneladas, vendedor y familia. Con las flechas cambias de semana, y arriba eliges ver despachos, devoluciones, o todo."
   ],
   [
-   "solos",
-   "Los camiones que se acuerdan por correo entran solos, cada tres minutos. Si a un despacho le falta el vendedor o la familia, aparece marcado con la palabra falta, para completarlo."
+   "totales",
+   "A la derecha está el total de toneladas de cada día, separado por familia: Multi, Euro y Alzap. Los despachos van en azul, y las devoluciones en verde."
   ],
   [
-   "detalle",
-   "Al hacer clic en un camión se abre su detalle. Aquí marcas si llegó o no llegó, escribes una nota de bodega, y ves el correo original y el historial de cambios. Si marcas que no llegó, se avisa solo para reagendarlo."
+   "avisos",
+   "Arriba aparecen los avisos. Si dos camiones comparten horario, quedan con borde ámbar. Y si a un despacho le falta el vendedor o la familia, sale marcado con la palabra falta."
+  ],
+  [
+   "completar",
+   "Para completarlo, haz clic en el camión y luego en Editar datos. Eliges la familia, guardas, y listo."
+  ],
+  [
+   "marcar",
+   "En el detalle de cada camión marcas si llegó o no llegó. Si no llegó, se avisa solo a quien agenda, para reagendarlo. También puedes escribir una nota de bodega, y ver el correo original y el historial de cambios."
   ],
   [
    "agregar",
-   "Para agregar un camión acordado por teléfono, haz clic en un horario vacío, o en Agregar camión. Completas el cliente, la obra, la cotización, el vendedor, la familia y las toneladas, y lo guardas. Si choca con otro camión a la misma hora, te avisa."
+   "Si un camión se acuerda por teléfono, toca Agregar camión. Eliges el día y la hora: si choca con otro camión a esa hora, te avisa, y eliges otra. Completas el cliente, la obra, la cotización, el vendedor, la familia y las toneladas. Revisas que esté todo, y guardas."
   ],
   [
    "comercial",
-   "Los comerciales también pueden anotar los camiones que acuerdan por teléfono. Esos salen en violeta, y arriba de la pizarra se avisa cuántos faltan por validar. Quien agenda los revisa, toca Validar, y quedan agendados."
+   "Los camiones que anotan los comerciales salen en violeta, y arriba se avisa cuántos faltan por validar. Los revisas, tocas Validar, y quedan agendados."
   ],
   [
    "hoy",
-   "En Hoy están solo los camiones del día, en grande, para marcarlos desde el celular en bodega: llegó, o no llegó."
-  ],
-  [
-   "pendientes",
-   "En Pendientes está lo que el cliente pidió y todavía no tiene día y hora confirmados. Los correos del mismo pedido van juntos. Con Agendar y confirmar lo pasas a la pizarra, y con Cerrar lo cierras diciendo por qué."
-  ],
-  [
-   "confirmar",
-   "Después de agendar, se prepara el correo de confirmación para el cliente, con el día, la hora, la obra y la cotización. El envío directo todavía no está disponible: por ahora puedes abrirlo ya escrito en tu correo, o copiar el texto."
+   "En Hoy están solo los camiones del día, en grande, para marcarlos desde el celular a medida que llegan."
   ],
   [
    "reportes",
-   "En Reportes están los números del mes: camiones, toneladas, no asiste y sin hora por vendedor, y toneladas por familia y por semana."
+   "En Reportes ves el mes: camiones y toneladas hasta hoy, comparados con los mismos días del mes anterior. Más abajo, el no asiste y sin hora por vendedor, y las toneladas por familia y por semana."
   ],
   [
    "cierre",
-   "Cada persona ve solo lo que le corresponde. Y si olvidas tu clave, en la entrada eliges Olvidé mi clave, y te llega un código nuevo."
+   "Todo lo que se acuerda por correo aparece solo, cada tres minutos. Y si olvidas tu clave, en la entrada eliges Olvidé mi clave."
+  ]
+ ],
+ "despachos": [
+  [
+   "entrar",
+   "Esta es la agenda de camiones de Alzatéc. La primera vez, escribe tu correo: te llega un código desde agente arroba alzatéc punto com. Lo escribes, creas tu clave, y listo. Desde ahí entras solo con tu correo y tu clave."
+  ],
+  [
+   "pendientes",
+   "Al entrar llegas a Pendientes: lo que un cliente pidió por correo y todavía no tiene día y hora confirmados. Cada uno dice qué falta, y los correos del mismo pedido van juntos."
+  ],
+  [
+   "correo",
+   "Con Ver correo lees el correo original completo, sin salir del panel."
+  ],
+  [
+   "agendar",
+   "Cuando ya tienes el día y la hora, toca Agendar y confirmar. El formulario viene lleno con lo que dijo el correo: revisas, completas la hora, y guardas. El camión pasa a la pizarra, y el pendiente se cierra solo."
+  ],
+  [
+   "confirmar",
+   "Después se prepara el correo de confirmación para el cliente, con el día, la hora, la obra y la cotización. El envío directo todavía no está disponible: por ahora lo abres ya escrito en tu correo, o copias el texto."
+  ],
+  [
+   "cerrar",
+   "Si un pendiente se resolvió por teléfono, o ya no va, toca Cerrar y elige el motivo. En Cerrados quedan todos, y puedes reabrirlos."
+  ],
+  [
+   "filtros",
+   "Arriba eliges ver despachos, devoluciones, o todo. Y lo de hace más de dos semanas queda plegado al final, para que no se pierda."
+  ],
+  [
+   "pizarra",
+   "En la pizarra ves la semana completa. Para cambiar un camión, ábrelo y toca Editar datos: por ejemplo, para moverlo de hora. Guardas, y queda cambiado. Y si el cliente ya no lo necesita, desde el mismo detalle lo anulas."
+  ],
+  [
+   "comercial",
+   "Lo que anotan los comerciales sale en violeta: lo revisas, y tocas Validar."
+  ],
+  [
+   "nollego",
+   "Y si bodega marca que un camión no llegó, sale en rojo, y te llega un correo para reagendarlo."
+  ],
+  [
+   "cierre",
+   "Todo lo que se acuerda por correo aparece solo, cada tres minutos. Y si olvidas tu clave, en la entrada eliges Olvidé mi clave."
+  ]
+ ],
+ "comerciales": [
+  [
+   "entrar",
+   "Esta es la agenda de camiones de Alzatéc. La primera vez, escribe tu correo: te llega un código desde agente arroba alzatéc punto com. Lo escribes, creas tu clave, y listo. Desde ahí entras solo con tu correo y tu clave."
+  ],
+  [
+   "pizarra",
+   "Esta es la agenda de camiones de bodega: la semana día por día, con sus horarios. Cada tarjeta es un camión, con el cliente, la obra, las toneladas y el vendedor."
+  ],
+  [
+   "anotar",
+   "Cuando acuerdes un camión por teléfono o por WhatsApp, anótalo aquí. Toca Agregar camión, y elige el día y la hora. Completa el cliente, la obra, la cotización y las toneladas. Revisa que esté todo, y guarda. Tu código de vendedor queda puesto solo."
+  ],
+  [
+   "violeta",
+   "Lo que anotas sale en violeta, hasta que quien agenda lo revisa y lo valida. Ahí queda agendado, como cualquier otro."
+  ],
+  [
+   "cambiar",
+   "Mientras tanto, puedes cambiarlo o anularlo desde su detalle. Los camiones de otros, solo los puedes ver."
+  ],
+  [
+   "hoy",
+   "En Hoy ves los camiones del día."
+  ],
+  [
+   "cierre",
+   "La confirmación al cliente la envía quien agenda. Y si olvidas tu clave, en la entrada eliges Olvidé mi clave."
   ]
  ],
  "super": [

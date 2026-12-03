@@ -21,15 +21,22 @@ WX, WY = (W - WW) // 2, (H - WH) // 2
 S0 = WW / 1440
 XF, ADELANTO, INTRO, OUTRO, XF_CARTA = 0.4, 0.35, 3.4, 3.8, 0.7
 ACENTO = (234, 116, 36)  # BGR de #2474EA
-SALIDA = {"general": "Agenda de camiones - uso general.mp4", "super": "Agenda de camiones - superadministradores.mp4"}[TIPO]
+SALIDA = {"bodega": "Agenda de camiones - bodega.mp4", "despachos": "Agenda de camiones - despachos y devoluciones.mp4",
+          "comerciales": "Agenda de camiones - comerciales.mp4", "super": "Agenda de camiones - superadministradores.mp4"}[TIPO]
 TITULOS = {
-    "general": {"entrar": "Entrar", "pizarra": "La pizarra", "solos": "Camiones que llegan solos", "detalle": "Detalle del camión",
-                "agregar": "Agregar un camión", "comercial": "Lo que anotan los comerciales", "hoy": "Hoy", "pendientes": "Pendientes",
-                "confirmar": "Confirmar al cliente", "reportes": "Reportes", "cierre": "Tu clave"},
+    "bodega": {"entrar": "Entrar", "pizarra": "La pizarra", "totales": "Totales del día", "avisos": "Avisos", "completar": "Completar datos",
+               "marcar": "Llegó o no llegó", "agregar": "Agregar un camión", "comercial": "Validar a los comerciales", "hoy": "Hoy",
+               "reportes": "Reportes", "cierre": "Para terminar"},
+    "despachos": {"entrar": "Entrar", "pendientes": "Pendientes", "correo": "Ver el correo", "agendar": "Agendar", "confirmar": "Confirmar al cliente",
+                  "cerrar": "Cerrar un pendiente", "filtros": "Filtros", "pizarra": "Cambiar un camión", "comercial": "Validar a los comerciales",
+                  "nollego": "Camiones que no llegaron", "cierre": "Para terminar"},
+    "comerciales": {"entrar": "Entrar", "pizarra": "La agenda", "anotar": "Anotar un camión", "violeta": "Por validar", "cambiar": "Cambiar o anular",
+                    "hoy": "Hoy", "cierre": "Para terminar"},
     "super": {"equipo": "Equipo", "solicitud": "Solicitudes de acceso", "aprobar": "Aprobar y dar permisos", "comercial_plantilla": "Vendedores",
               "editar": "Cambiar permisos", "vercomo": "Ver como", "comerciales": "Lista de comerciales", "cierre": "Superadministradores"},
 }[TIPO]
-SUBTITULO = {"general": "Cómo se usa", "super": "Guía para superadministradores"}[TIPO]
+SUBTITULO = {"bodega": "Guía para bodega", "despachos": "Guía para despachos y devoluciones", "comerciales": "Guía para comerciales",
+             "super": "Guía para superadministradores"}[TIPO]
 
 
 def f(peso, tam):
@@ -117,7 +124,9 @@ def vista_de(rect, zmax):
 
 KF = []
 for k in sorted(REG["camara"], key=lambda k: k["t"]):
-    KF.append({"t": k["t"], "fin": vista_de(k["rect"], k.get("zmax"))})
+    # "desde": al abrir algo, el movimiento parte en el clic (antes de que se pudiera medir lo que se abrió)
+    KF.append({"t": k.get("desde") or k["t"], "fin": vista_de(k["rect"], k.get("zmax"))})
+KF.sort(key=lambda k: k["t"])
 
 
 def _mezcla(a, b, e):
