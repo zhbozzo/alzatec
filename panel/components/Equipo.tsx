@@ -126,7 +126,7 @@ function EditorPersona({ edicion, cerrar, guardado }: { edicion: Edicion | null;
   }
 
   return (
-    <Modal abierto={!!edicion} cerrar={cerrar} titulo={e.nueva ? (e.correo && e.nombre ? `Aprobar a ${e.nombre}` : "Agregar persona") : `Permisos de ${e.nombre}`} ancho="max-w-2xl">
+    <Modal abierto={!!edicion} cerrar={cerrar} titulo={e.nueva ? (edicion?.correo ? `Aprobar a ${edicion.nombre}` : "Agregar persona") : `Permisos de ${e.nombre}`} ancho="max-w-2xl">
       <form onSubmit={guardar} className="space-y-5">
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
