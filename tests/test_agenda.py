@@ -174,7 +174,7 @@ def test_si_google_dice_demasiadas_lecturas_espera_y_reintenta(monkeypatch):
     import io
     import urllib.error
     import urllib.request
-    respuestas = [429, 429, 503, None]
+    respuestas = [429, 409, 503, None]  # 409: otra edición al mismo tiempo (14-dic)
     esperas = []
 
     def abrir(req, timeout=None):

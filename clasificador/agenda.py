@@ -264,8 +264,9 @@ class Planilla:
                 with urllib.request.urlopen(req, timeout=30) as r:
                     return json.load(r)
             except urllib.error.HTTPError as e:
-                # 429: Google limita a ~60 lecturas por minuto (una carga grande las pasa); 5xx: falla pasajera
-                if (e.code != 429 and e.code < 500) or intento == 5:
+                # 429: Google limita a ~60 lecturas por minuto (una carga grande las pasa); 409: choque con otra edición
+                # al mismo tiempo (Google pide reintentar); 5xx: falla pasajera
+                if (e.code not in (409, 429) and e.code < 500) or intento == 5:
                     raise
                 self._esperar(min(2 ** intento * 2, 40))
 

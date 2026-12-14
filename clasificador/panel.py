@@ -181,7 +181,7 @@ class PanelFirestore:
                 with urllib.request.urlopen(req, timeout=30) as r:
                     return json.load(r)
             except urllib.error.HTTPError as e:
-                if (e.code != 429 and e.code < 500) or intento == 3:
+                if (e.code not in (409, 429) and e.code < 500) or intento == 3:  # 409: choque con otra escritura
                     raise
                 agenda.Planilla._esperar(2 ** intento * 2)
 
